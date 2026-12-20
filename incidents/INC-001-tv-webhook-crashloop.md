@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | 🔴 **Open**, fix planned in Chapter 6 (systemd) |
+| Status | 🟢 **Fixed** on 2026-12-20 |
 | Node | prod-vm |
 | Detected | 2026-11-09, during Chapter 1 Lesson 3 lab (`systemctl is-active` showed `activating`) |
 | Severity | Low: no functional impact; wasted CPU and log noise |
@@ -40,10 +40,24 @@ ls: cannot access '/home/ubuntu/Crypto/.venv/bin/python3': No such file or direc
 3. Nothing alerted on a unit stuck restarting.
 
 ## Resolution
-*Pending, Chapter 6.* Plan: `systemctl disable --now tv-webhook`, archive the unit file, `daemon-reload`, confirm with `systemctl status` and `systemctl --failed`.
+Fixed on 2026-12-20. The new infra dashboard showed it in red, next to a second service with the same fault: `vm-dashboard` (same deleted virtualenv, also `203/EXEC`).
+
+```
+before   tv-webhook     activating (auto-restart)   over 237,900 restarts
+         vm-dashboard   activating (auto-restart)   over 354,600 restarts
+
+$ sudo systemctl disable --now tv-webhook vm-dashboard
+
+after    tv-webhook     inactive, disabled
+         vm-dashboard   inactive, disabled
+```
+prod-vm was then rebooted into its pending kernel (7.0.0-1013 to 7.0.0-1020). Checked afterwards: both stayed off, `systemctl --failed` was empty, and the other services started by themselves.
+
+Undo: `sudo systemctl enable --now <service>` (the unit files are still there).
 
 ## Action items
-- [ ] Stop and disable the unit on prod-vm; decide whether to keep it on ops-pi
+- [x] Stop and disable the unit on prod-vm
+- [ ] Decide whether to keep it on ops-pi (still running there)
 - [ ] Decommissioning checklist: when retiring an app, disable its units, timers, and cron jobs **first**
 - [ ] Use `Restart=on-failure` with `StartLimitIntervalSec`/`StartLimitBurst` for project services
 - [ ] Alert on units with high `NRestarts` or in a failed state (Observability pillar)

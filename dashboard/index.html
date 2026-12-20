@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading Infra</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--page:#f4f5f6;--card:#fff;--ink:#191919;--ink2:#5f6368;--line:#e2e4e7;
+ --pi:#257de0;--vm:#f47230;--good:#087a20;--warn:#8a5a00;--bad:#c02626}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#101112;--card:#191919;--ink:#efefef;
+ --ink2:#a3a3a3;--line:#303236;--pi:#338ced;--vm:#e76624;--good:#35c24a;--warn:#e0a321;--bad:#f27676}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:auto;padding:20px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:16px}
+h1{font-size:22px;margin:0}
+h2{font-size:15px;margin:0}
+.grow{flex:1}
+.quiet{color:var(--ink2);font-size:13px}
+.ranges{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.ranges button{border:0;background:none;color:var(--ink2);font:inherit;padding:8px 14px;cursor:pointer}
+.ranges button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+button:focus-visible,svg:focus-visible,summary:focus-visible{outline:2px solid var(--pi);outline-offset:-2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.node-head{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.node-head h2{font-size:18px}
+.key{width:18px;height:3px;border-radius:2px;flex:none}
+.state{margin-left:auto;font-weight:600}
+.good{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px;margin:0}
+.facts dt{color:var(--ink2);font-size:13px}
+.facts dd{margin:0;font-size:20px;font-weight:600;overflow-wrap:anywhere}
+.facts small{display:block;font-size:12px;font-weight:400;color:var(--ink2)}
+.alert{margin:12px 0 0;font-size:14px}
+.chart-head{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin-bottom:8px}
+.legend{margin-left:auto;display:flex;gap:14px;font-size:13px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.plot{position:relative}
+svg{display:block;width:100%;height:190px;touch-action:pan-y}
+svg text{fill:var(--ink2);font-size:11px;font-variant-numeric:tabular-nums}
+.tip{position:absolute;top:4px;pointer-events:none;background:var(--card);border:1px solid var(--line);
+ border-radius:8px;padding:7px 10px;font-size:13px;white-space:nowrap;box-shadow:0 2px 10px #0002}
+.tip div{display:flex;align-items:center;gap:7px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+th{text-align:left;font-weight:500;color:var(--ink2)}
+th,td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+details{margin-top:8px;font-size:13px;color:var(--ink2)}
+summary{cursor:pointer}
+#error{margin:0 0 14px}
+.loading{opacity:.5}
+#charts .card:last-child:nth-child(odd){grid-column:1/-1}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:420px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Trading Infra</h1><span class="quiet" id="updated">Loading…</span><span class="grow"></span>
+  <div class="ranges" role="group" aria-label="Time range">
+    <button data-r="3600">1h</button><button data-r="21600">6h</button>
+    <button data-r="86400">24h</button><button data-r="604800">7d</button>
+  </div>
+</header>
+<p id="error" class="card bad" role="alert" hidden></p>
+<div id="view">
+  <section class="two" id="nodes"></section>
+  <section class="two">
+    <div class="card"><h2>Services on prod-vm</h2><div class="scroll" id="services"></div></div>
+    <div class="card"><h2>Connection log</h2><div class="scroll" id="events"></div></div>
+  </section>
+  <section class="two" id="charts"></section>
+</div>
+</main>
+<script>
+const IDS=['pi','vm'], COLOR={pi:'var(--pi)',vm:'var(--vm)'};
+const CHARTS=[
+ ['cpu','CPU busy','%',100],['mem','Memory used','%',100],
+ ['wait','Waiting for disk','%',5],['net','Network, in + out','kbit/s',10],
+ ['temp','Pi temperature','°C',80]];
+let range=21600, data=null, wanted=0;
+try{range=+localStorage.getItem('range')||range}catch{}
+
+function el(tag,attrs={},...kids){const e=document.createElement(tag);put(e,attrs,kids);return e}
+function svg(tag,attrs={},...kids){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);put(e,attrs,kids);return e}
+function put(e,attrs,kids){for(const k in attrs)e.setAttribute(k,attrs[k]);e.append(...kids)}
+const has=v=>v!==null&&v!==undefined;
+const num=v=>!has(v)?'–':Math.abs(v)>=1000?Math.round(v).toLocaleString():v.toFixed(Math.abs(v)<10?1:0);
+const unit=(v,u)=>num(v)+(u==='%'?'%':' '+u);
+function span(s){if(!has(s))return'–';const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);
+ return d?`${d}d ${h}h`:h?`${h}h ${m}m`:`${m}m`}
+const day=t=>new Date(t*1000).toLocaleDateString([],{day:'numeric',month:'short'});
+const clock=t=>new Date(t*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+const when=t=>day(t)+' '+clock(t);
+
+function fact(label,value,note,level){
+ const dd=el('dd',level?{class:level}:{},value);
+ if(note)dd.append(el('small',{},note));
+ return el('div',{},el('dt',{},label),dd)}
+
+function nodeCard(id,n){
+ const card=el('div',{class:'card'});
+ const alerts=n.alerts||[];
+ const critical=alerts.some(a=>a.level==='CRITICAL');
+ const state=!n.online?['bad','✕ Not reachable']:critical?['bad','✕ Critical']:alerts.length?['warn','! Warning']:['good','✓ Online'];
+ card.append(el('div',{class:'node-head'},el('span',{class:'key',style:'background:'+COLOR[id]}),
+  el('h2',{},n.name),el('span',{class:'state '+state[0]},state[1])));
+ if(!n.online){card.append(el('p',{class:'quiet'},n.seen?`Last answered ${when(n.seen)}.`:'No answer since the dashboard started.'));return card}
+ const now=k=>{const p=n.charts[k].filter(p=>has(p[1]));return p.length?p[p.length-1][1]:null};
+ const full=n.disk_pct, mem=now('mem'), ok=n.clock_synced;
+ const dl=el('dl',{class:'facts'},
+  fact('Up for',span(n.uptime),n.uptime<3600?'restarted recently':'',n.uptime<3600?'warn':''),
+  fact('Disk full',has(full)?num(full)+'%':'–',has(n.disk_free_gib)?num(n.disk_free_gib)+' GiB free':'',full>=90?'bad':full>=80?'warn':''),
+  fact('Memory used',has(mem)?num(mem)+'%':'–',has(n.ram_mib)?'of '+(n.ram_mib/1024).toFixed(1)+' GiB':'',mem>=95?'bad':mem>=85?'warn':''),
+  fact('CPU busy',has(now('cpu'))?num(now('cpu'))+'%':'–'),
+  fact('Clock',has(ok)?ok?'Synced':'Not synced':'–','',ok===false?'bad':''));
+ if(has(n.temp))dl.append(fact('Temperature',num(n.temp)+' °C','',n.temp>=80?'bad':n.temp>=70?'warn':''));
+ card.append(dl);
+ for(const a of alerts)card.append(el('p',{class:'alert '+(a.level==='CRITICAL'?'bad':'warn')},'! '+a.text));
+ if(n.alerts===null)card.append(el('p',{class:'alert warn'},'! Netdata alerts could not be read'));
+ return card}
+
+function nice(max){const p=10**Math.floor(Math.log10(max));for(const m of[1,2,2.5,5,10])if(m*p>=max)return m*p}
+
+function chart([key,title,u,floor]){
+ const lines=IDS.map(id=>({id,name:data.nodes[id].name,pts:data.nodes[id].online?data.nodes[id].charts[key]:[]}))
+  .filter(l=>l.pts.some(p=>has(p[1])));
+ const card=el('div',{class:'card'}), head=el('div',{class:'chart-head'},el('h2',{},title),el('span',{class:'quiet'},u));
+ card.append(head);
+ if(!lines.length){card.append(el('p',{class:'quiet'},'No data for this time range.'));return card}
+ if(lines.length>1)head.append(el('span',{class:'legend'},...lines.map(l=>el('span',{},el('i',{class:'key',style:'background:'+COLOR[l.id]}),l.name))));
+ const box=el('div',{class:'plot'});card.append(box);
+ const tip=el('div',{class:'tip'});tip.hidden=true;
+ const t1=data.now,t0=t1-data.range,H=190,L=44,R=10,T=8,B=24;
+ const top=nice(Math.max(floor,...lines.flatMap(l=>l.pts.map(p=>p[1]||0))));
+ const step=data.range/180;
+ let W=0;
+ const X=t=>L+(W-L-R)*(t-t0)/(t1-t0), Y=v=>T+(H-T-B)*(1-v/top);
+ const s=svg('svg',{role:'img',tabindex:0,'aria-label':`${title}, ${lines.map(l=>l.name).join(' and ')}. Use the arrow keys to read values.`});
+ box.append(s,tip);
+ const hair=svg('line',{stroke:'var(--ink2)','stroke-width':1,y1:T,y2:H-B,visibility:'hidden'});
+ const dots=lines.map(l=>svg('circle',{r:4,fill:COLOR[l.id],stroke:'var(--card)','stroke-width':2,visibility:'hidden'}));
+ function draw(){
+  W=box.clientWidth;if(!W)return;
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.replaceChildren();
+  for(const f of[0,.5,1]){const y=Y(top*f);
+   s.append(svg('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:'var(--line)'}),svg('text',{x:L-7,y:y+4,'text-anchor':'end'},num(top*f).replace('.0','')))}
+  for(const f of[0,.5,1]){const t=t0+(t1-t0)*f;
+   s.append(svg('text',{x:X(t),y:H-6,'text-anchor':f===0?'start':f===1?'end':'middle'},data.range>86400?day(t):clock(t)))}
+  for(const l of lines){let d='',prev=null;
+   for(const[t,v]of l.pts){if(!has(v)||t<t0){prev=null;continue}
+    d+=(prev!==null&&t-prev<step*3?'L':'M')+X(t).toFixed(1)+','+Y(v).toFixed(1);prev=t}
+   s.append(svg('path',{d,fill:'none',stroke:COLOR[l.id],'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}))}
+  s.append(hair,...dots)}
+ let at=t1;
+ function show(t){
+  at=Math.min(t1,Math.max(t0,t));const x=X(at);
+  hair.setAttribute('x1',x);hair.setAttribute('x2',x);hair.setAttribute('visibility','visible');
+  tip.replaceChildren(el('span',{class:'quiet'},when(at)));
+  lines.forEach((l,i)=>{const p=l.pts.reduce((a,b)=>Math.abs(b[0]-at)<Math.abs(a[0]-at)?b:a);
+   const ok=has(p[1])&&Math.abs(p[0]-at)<=step*2;
+   dots[i].setAttribute('visibility',ok?'visible':'hidden');
+   if(ok){dots[i].setAttribute('cx',X(p[0]));dots[i].setAttribute('cy',Y(p[1]))}
+   tip.append(el('div',{},el('i',{class:'key',style:'background:'+COLOR[l.id]}),el('b',{},ok?unit(p[1],u):'no data'),l.name))});
+  tip.hidden=false;
+  tip.style.left=Math.max(0,x>W/2?x-tip.offsetWidth-10:x+10)+'px'}
+ function hide(){tip.hidden=true;[hair,...dots].forEach(e=>e.setAttribute('visibility','hidden'))}
+ s.onpointermove=s.onpointerdown=e=>{const r=s.getBoundingClientRect();show(t0+(t1-t0)*(e.clientX-r.left-L)/(W-L-R))};
+ s.onpointerleave=hide;s.onblur=hide;s.onfocus=()=>{if(s.matches(':focus-visible'))show(t1)};
+ s.onkeydown=e=>{const k={ArrowLeft:-3,ArrowRight:3}[e.key];if(k){e.preventDefault();show(at+k*step)}};
+ card.draw=draw;
+ const rows=lines.map(l=>{const v=l.pts.map(p=>p[1]).filter(has);
+  return[l.name,num(v[v.length-1]),num(v.reduce((a,b)=>a+b,0)/v.length),num(Math.max(...v))]});
+ card.append(el('details',{},el('summary',{},'Numbers'),table(['Node','Now','Average','Highest'],rows,[1,2,3])));
+ return card}
+
+function table(head,rows,right=[]){
+ const c=i=>right.includes(i)?{class:'n'}:{};
+ return el('table',{},el('thead',{},el('tr',{},...head.map((h,i)=>el('th',c(i),h)))),
+  el('tbody',{},...rows.map(r=>el('tr',{},...r.map((v,i)=>el('td',c(i),v))))))}
+
+function render(){
+ const open=[...document.querySelectorAll('#charts .card')].map(c=>!!c.querySelector('details')?.open);
+ nodes.replaceChildren(...IDS.map(id=>nodeCard(id,data.nodes[id])));
+ const cards=CHARTS.map(chart);
+ cards.forEach((c,i)=>{if(open[i]&&c.querySelector('details'))c.querySelector('details').open=true});
+ charts.replaceChildren(...cards);cards.forEach(c=>c.draw?.());
+ const word=s=>s.sub.startsWith('auto-restart')?['bad','✕ Crash loop']:s.active==='active'?['good','✓ Running']:s.active==='failed'?['bad','✕ Failed']:['warn','! '+s.sub];
+ services.replaceChildren(data.services.length?table(['Service','State','Restarts'],data.services.map(s=>{const w=word(s);
+  return[s.name,el('span',{class:w[0]},w[1]),s.restarts.toLocaleString()]}),[2]):el('p',{class:'quiet'},'Service states could not be read.'));
+ events.replaceChildren(data.events.length?table(['When','What happened'],data.events.map(e=>{
+  const n=data.nodes[e.node].name;return[when(e.t),el('span',{class:e.kind==='down'?'bad':'good'},e.kind==='down'?`✕ ${n} stopped answering`:`✓ ${n} answered again`)]}))
+  :el('p',{class:'quiet'},'No outages recorded since the dashboard was installed.'));
+ updated.textContent='Updated '+clock(data.now)}
+
+async function load(){
+ const mine=++wanted, ask=range;
+ try{
+  const r=await fetch('/api/summary?range='+ask);
+  if(!r.ok)throw Error();
+  const d=await r.json();
+  if(mine!==wanted)return;
+  data=d;error.hidden=true;
+  if(!document.querySelector('svg:hover,svg:focus'))render();
+ }catch{
+  if(mine!==wanted)return;
+  error.textContent='The dashboard server is not answering. '+(data?'These numbers are from '+clock(data.now)+'.':'');error.hidden=false}
+ view.classList.remove('loading')}
+function mark(){document.querySelectorAll('.ranges button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===range))}
+document.querySelectorAll('.ranges button').forEach(b=>b.onclick=()=>{range=+b.dataset.r;try{localStorage.setItem('range',range)}catch{}
+ mark();view.classList.add('loading');load()});
+const [nodes,charts,services,events,updated,error,view]=['nodes','charts','services','events','updated','error','view'].map(i=>document.getElementById(i));
+addEventListener('resize',()=>document.querySelectorAll('#charts .card').forEach(c=>c.draw?.()));
+mark();load();setInterval(()=>{if(!document.hidden)load()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+</script>
+</body>
+</html>

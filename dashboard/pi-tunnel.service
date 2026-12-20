@@ -1,0 +1,16 @@
+# ops-pi: /etc/systemd/system/pi-tunnel.service
+# Lends the Pi's Netdata to prod-vm, on prod-vm's localhost only.
+[Unit]
+Description=SSH tunnel: ops-pi Netdata to prod-vm
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=YOUR_PI_USER
+ExecStart=/usr/bin/ssh -NT -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveCountMax=3 -R 127.0.0.1:19998:127.0.0.1:19999 vm
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

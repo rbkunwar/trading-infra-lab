@@ -1,0 +1,5 @@
+// prod-vm: /etc/apt/apt.conf.d/52-auto-reboot
+// Restart by itself when an installed update needs it.
+// prod-vm runs on UTC: 18:00 UTC = 05:00 Sydney in summer, 04:00 in winter, after the midnight cron jobs.
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "18:00";

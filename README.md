@@ -42,7 +42,7 @@ Details and the chapter mapping: **[docs/roadmap.md](docs/roadmap.md)**
 
 | ID | Title | Node | Status |
 |---|---|---|---|
-| [INC-001](incidents/INC-001-tv-webhook-crashloop.md) | Retired service crash-looping (5,500+ restarts) | prod-vm | 🔴 open |
+| [INC-001](incidents/INC-001-tv-webhook-crashloop.md) | Retired service crash-looping (237,900+ restarts) | prod-vm | 🟢 fixed 2026-12-20 |
 | [INC-002](incidents/INC-002-pi-unexpected-restarts.md) | Pi freezes / unexpected restarts | ops-pi | 🟠 investigating |
 
 ## Rules

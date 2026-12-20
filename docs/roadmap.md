@@ -6,26 +6,27 @@ Each pillar is built while studying the matching chapters of *How Linux Works*. 
 
 I only build what I've already learned. Each chapter ends with its project task.
 
-| After chapter | Project task | Pillar |
-|---|---|---|
-| ✅ 1 The Big Picture | Architecture, node roles, first 2 incident reports | 8 |
-| ✅ 2 Basic Commands | Folder layout, `feed` service user + `traders` group, permissions, audit who has sudo ([write-up](ch02-users-groups-permissions.md)) | 1 |
-| 3 Devices | Map devices on both nodes; check the Pi's USB drive (INC-002) | 2 |
-| 4 Disks & Filesystems | Data directory/volume, mount options, swap review, disk-full check | 2 |
-| 5 Kernel Boot | Read boot logs, kernel parameters; prepare CPU isolation for tuning | 5 |
-| 6 User Space Starts | **Fix INC-001**; feed handler as a proper systemd service | 3 |
-| 7 Logging, Time, Jobs, Users | Log retention (INC-002), **chrony time sync**, scheduled reports with timers | 4, 7 |
-| 8 Processes & Resources | Baseline latency; CPU pinning, priorities, cgroup limits | 5, 7 |
-| 9 Network Config | Latency to exchanges, routing, DNS, firewall rules | 6, 1 |
-| 10 Network Services | SSH hardening, fail2ban, health endpoint, packet capture | 1, 6 |
-| 11 Shell Scripts | Deploy, health-check, and daily-report scripts | 8 |
-| 12 File Transfer | rsync backups VM → Pi + restore drill; WireGuard tunnel | 8, 6 |
-| 13 User Environments | Clean shell setup for an ops user | 1 |
-| 15–16 Dev Tools & Compiling | Build a small C latency tool with `make` | 5 |
-| 17 Virtualization | Containerise the feed handler; compare VM vs container | 8 |
-| Beyond the book | Ansible to rebuild both nodes, Prometheus/Grafana, alerting | 7, 8 |
+Order changed on 2026-11-18 to match a trading-infra job: networking moves up, low-value chapters are dropped.
 
-Chapter 14 (desktop & printing) has no project task: servers don't need it.
+| Step | After chapter | Project task | Pillar |
+|---|---|---|---|
+| ✅ | 1 The Big Picture | Architecture, node roles, first 2 incident reports | 8 |
+| ✅ | 2 Basic Commands | Folder layout, `feed` service user + `traders` group, permissions, audit who has sudo ([write-up](ch02-users-groups-permissions.md)) | 1 |
+| 1 | 3 Devices | Map devices on both nodes; real disk write speed; Pi USB stick as an INC-002 suspect | 2 |
+| 2 | 4 Disks & Filesystems | Data directory/volume, mount options, swap review, disk-full check | 2 |
+| 3 | 9 Network Config | Latency to exchanges, routing, DNS, firewall rules | 6, 1 |
+| 4 | 10 Network Services | SSH hardening, fail2ban, health endpoint, packet capture | 1, 6 |
+| 5 | 6 User Space Starts | **Fix INC-001**; feed handler as a proper systemd service | 3 |
+| 6 | 7 Logging, Time, Jobs, Users | Log retention (INC-002), **chrony time sync**, scheduled reports with timers | 4, 7 |
+| 7 | 8 Processes & Resources | Baseline latency; CPU pinning, priorities, cgroup limits | 5, 7 |
+| 8 | 11 Shell Scripts | Deploy, health-check, and daily-report scripts | 8 |
+| 9 | 5 Kernel Boot | Read boot logs, kernel parameters; prepare CPU isolation for tuning | 5 |
+| 10 | 12 File Transfer | rsync backups VM → Pi + restore drill; WireGuard tunnel | 8, 6 |
+| 11 | 17 Virtualization + Docker | Containerise the feed handler; compare VM vs container | 8 |
+| 12 | Kubernetes (beyond the book) | Run the feed as a pod on k3s (Pi); probes, limits, rolling restart | 3, 8 |
+| 13 | Beyond the book | Ansible to rebuild both nodes, Prometheus/Grafana, alerting | 7, 8 |
+
+Dropped: Ch13 (user environments) and Ch15–16 (dev tools, compiling) have no project task; Ch14 (desktop & printing) isn't studied: servers don't need it.
 
 ## 1. Access & security (Ch 2, 7, 10)
 - [ ] Least-privilege service users and groups (no services running as root unless needed)
@@ -76,5 +77,6 @@ Chapter 14 (desktop & printing) has no project task: servers don't need it.
 - [ ] rsync backups VM → Pi + **tested restore drill**
 - [ ] Ansible playbooks to rebuild both nodes from scratch
 - [ ] Containerise the feed handler (Docker/Podman) and compare
+- [ ] Kubernetes (k3s on the Pi): feed as a pod with health probes and resource limits
 - [ ] Runbooks for common failures
 - [x] Incident process: write a postmortem for every real problem

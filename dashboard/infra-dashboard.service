@@ -1,0 +1,21 @@
+# prod-vm: /etc/systemd/system/infra-dashboard.service
+[Unit]
+Description=Trading infra dashboard (read-only, localhost only)
+After=network.target netdata.service
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/trading/dashboard/server.py
+# its own no-login user. DynamicUser=yes was tried first, but then systemctl
+# cannot reach D-Bus on Ubuntu 24.04 and the services table stays empty.
+User=dashsvc
+ProtectSystem=strict
+StateDirectory=infra-dashboard
+Restart=on-failure
+RestartSec=10
+MemoryMax=100M
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
