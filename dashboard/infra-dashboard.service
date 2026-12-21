@@ -8,6 +8,8 @@ ExecStart=/usr/bin/python3 /opt/trading/dashboard/server.py
 # its own no-login user. DynamicUser=yes was tried first, but then systemctl
 # cannot reach D-Bus on Ubuntu 24.04 and the services table stays empty.
 User=dashsvc
+# read-only access to the system log, for the security section
+SupplementaryGroups=systemd-journal
 ProtectSystem=strict
 StateDirectory=infra-dashboard
 Restart=on-failure

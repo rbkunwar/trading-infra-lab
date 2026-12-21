@@ -3,220 +3,360 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b111c">
 <title>Trading Infra</title>
 <link rel="icon" href="data:,">
 <style>
-:root{color-scheme:light;--page:#f4f5f6;--card:#fff;--ink:#191919;--ink2:#5f6368;--line:#e2e4e7;
- --pi:#257de0;--vm:#f47230;--good:#087a20;--warn:#8a5a00;--bad:#c02626}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#101112;--card:#191919;--ink:#efefef;
- --ink2:#a3a3a3;--line:#303236;--pi:#338ced;--vm:#e76624;--good:#35c24a;--warn:#e0a321;--bad:#f27676}}
+:root{color-scheme:dark;--page:#0b111c;--card:#131c2b;--card2:#1a2537;--ink:#eef2f8;--ink2:#a5b1c4;--line:#27344a;
+ --pi:#338ced;--vm:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--good:#3ecf8e;--warn:#fbb315;--bad:#ff6b6b;--red:#dc3c3d}
 *{box-sizing:border-box}
-body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:1180px;margin:auto;padding:20px 16px 48px}
-header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:16px}
-h1{font-size:22px;margin:0}
-h2{font-size:15px;margin:0}
-.grow{flex:1}
+body{margin:0;color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:
+ radial-gradient(900px 620px at 0 0,#338ced4d,transparent 70%),radial-gradient(900px 620px at 100% 0,#e7662440,transparent 70%),var(--page);background-repeat:no-repeat;min-height:100vh}
+main{max-width:1240px;margin:auto;padding:0 16px 56px}
+header{position:sticky;top:0;z-index:2;background:#0b111ce6;backdrop-filter:blur(8px);margin:0 -16px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+#pill{text-decoration:none;color:inherit}
+#alerts{scroll-margin-top:64px;margin-top:6px}
+#alerts h2{margin:0 0 10px}
+h1{font-size:26px;line-height:1.2;margin:0;letter-spacing:-.01em}
+h2{font-size:19px;margin:32px 0 12px}
+h3{font-size:15px;margin:0}
 .quiet{color:var(--ink2);font-size:13px}
-.ranges{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
-.ranges button{border:0;background:none;color:var(--ink2);font:inherit;padding:8px 14px;cursor:pointer}
-.ranges button[aria-pressed=true]{background:var(--ink);color:var(--card)}
-button:focus-visible,svg:focus-visible,summary:focus-visible{outline:2px solid var(--pi);outline-offset:-2px}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
-.node-head{display:flex;align-items:center;gap:9px;margin-bottom:12px}
-.node-head h2{font-size:18px}
-.key{width:18px;height:3px;border-radius:2px;flex:none}
-.state{margin-left:auto;font-weight:600}
 .good{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px;margin:0}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:600}
+.pill.critical{background:var(--red);border-color:var(--red);color:#fff}
+.lamp{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+.grid{display:grid;gap:14px}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.node.pi{background:linear-gradient(150deg,#338ced38,transparent 45%),var(--card)}
+.node.vm{background:linear-gradient(210deg,#e7662438,transparent 45%),var(--card)}
+.alerts{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.alerts li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 12px;padding:12px 16px;border-radius:12px;background:#3a2c0c;border:1px solid var(--warn)}
+.alerts .lamp{color:var(--warn);width:14px;height:14px}
+.alerts b{font-size:16px}
+.alerts .fix{flex-basis:100%;margin-top:4px;overflow-wrap:anywhere}
+.calm{border-color:#3ecf8e66;margin-bottom:14px}
+.alerts li.critical{background:#5d1b22;border-color:var(--bad)}
+.alerts li.critical .lamp{color:#fff}
+.alerts .where{font-size:13px;color:var(--ink2)}
+.alerts .say{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}
+.alerts li.critical :is(.where,.quiet){color:#ffd9d9}
+@keyframes alarm{50%{background:#b3262c;box-shadow:0 0 26px #ff4d4d99}}
+@keyframes blink{50%{opacity:.15}}
+.alerts li.critical,.pill.critical{animation:alarm 1.3s ease-in-out infinite}
+@keyframes amber{50%{background:#7a5906;box-shadow:0 0 22px #fbb31566}}
+.alerts li.warning,.pill.warning{animation:amber 1.8s ease-in-out infinite}
+.pill.warning{background:#3a2c0c;border-color:var(--warn);color:var(--warn)}
+.warning .lamp{animation:blink 1.8s ease-in-out infinite}
+.critical .lamp{animation:blink 1.3s ease-in-out infinite}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:12px}
+.head h3.big{font-size:20px}
+.head .end{margin-left:auto}
+.state{font-weight:600}
+.key{display:inline-block;width:16px;height:4px;border-radius:2px;flex:none}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px;text-align:center}
+.ring svg{width:100%;max-width:136px;display:block;margin:auto}
+.ring b{display:block;margin-top:4px}
+.ring .v{font-size:23px;font-weight:700;fill:var(--ink)}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0}
 .facts dt{color:var(--ink2);font-size:13px}
-.facts dd{margin:0;font-size:20px;font-weight:600;overflow-wrap:anywhere}
+.facts dd{margin:0;font-size:18px;font-weight:600;overflow-wrap:anywhere}
 .facts small{display:block;font-size:12px;font-weight:400;color:var(--ink2)}
-.alert{margin:12px 0 0;font-size:14px}
-.chart-head{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin-bottom:8px}
+.link{display:flex;align-items:center;margin:6px 0 20px}
+.stop{flex:0 1 190px;text-align:center;padding:12px 8px;border-radius:12px;background:var(--card2);border:1px solid var(--line);min-width:0}
+.stop b{display:block;overflow-wrap:anywhere}
+.wire{flex:1;min-width:26px;text-align:center;font-size:13px;color:var(--ink2);position:relative;padding-bottom:26px;margin-bottom:-4px}
+.wire i{position:absolute;left:0;right:0;bottom:8px;height:4px;background:repeating-linear-gradient(90deg,var(--good) 0 10px,transparent 10px 22px);background-size:22px 4px;animation:flow 1s linear infinite}
+.wire.down i{background:repeating-linear-gradient(90deg,var(--bad) 0 4px,transparent 4px 12px);animation:blink 1.3s infinite}
+@keyframes flow{to{background-position:22px 0}}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:32px 0 12px}
+.row h2{margin:0}
+.ranges{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);margin-left:auto}
+.ranges button{border:0;background:none;color:var(--ink2);font:inherit;padding:8px 14px;cursor:pointer}
+.ranges button:hover{color:var(--ink)}
+.ranges button[aria-pressed=true]{background:var(--ink);color:var(--page);font-weight:600}
+:is(button,svg,summary):focus-visible{outline:2px solid #8cc2ff;outline-offset:2px}
 .legend{margin-left:auto;display:flex;gap:14px;font-size:13px;color:var(--ink2)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .plot{position:relative}
-svg{display:block;width:100%;height:190px;touch-action:pan-y}
-svg text{fill:var(--ink2);font-size:11px;font-variant-numeric:tabular-nums}
-.tip{position:absolute;top:4px;pointer-events:none;background:var(--card);border:1px solid var(--line);
- border-radius:8px;padding:7px 10px;font-size:13px;white-space:nowrap;box-shadow:0 2px 10px #0002}
+.plot svg{display:block;width:100%;height:190px;touch-action:pan-y}
+.plot text{fill:var(--ink2);font-size:11px;font-variant-numeric:tabular-nums}
+.plot .lim{paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.tip{position:absolute;top:4px;pointer-events:none;background:var(--card2);border:1px solid #3a4a66;border-radius:8px;padding:7px 10px;font-size:13px;white-space:nowrap;z-index:1}
 .tip div{display:flex;align-items:center;gap:7px}
+.pie{display:flex;align-items:center;gap:18px}
+.pie svg{width:132px;flex:none}
+.pie ul{list-style:none;margin:0;padding:0;flex:1;min-width:0;font-size:14px}
+.pie li{display:flex;align-items:center;gap:8px;padding:4px 0}
+.pie li span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pie li b{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pie .v{font-size:21px;font-weight:700;fill:var(--ink)}
+.pie .l{font-size:11px;fill:var(--ink2)}
 .scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;font-weight:500;color:var(--ink2)}
-th,td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line)}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+th,td{padding:7px 12px 7px 0;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;padding-right:0}
 details{margin-top:8px;font-size:13px;color:var(--ink2)}
 summary{cursor:pointer}
-#error{margin:0 0 14px}
 .loading{opacity:.5}
 #charts .card:last-child:nth-child(odd){grid-column:1/-1}
-@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:420px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:15px}.wire span{display:none}.stop{flex-basis:110px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <main>
-<header>
-  <h1>Trading Infra</h1><span class="quiet" id="updated">Loading…</span><span class="grow"></span>
-  <div class="ranges" role="group" aria-label="Time range">
+<header><h1>Trading Infra</h1><a href="#alerts" id="pill"></a><span class="quiet" id="updated">Loading…</span></header>
+<section id="alerts" aria-live="polite"></section>
+<section class="grid two" id="nodes"></section>
+<h2>Connection between the machines</h2>
+<section class="grid" id="connection"></section>
+<div class="row"><h2>History</h2>
+  <div class="ranges" role="group" aria-label="Time range for the history charts">
     <button data-r="3600">1h</button><button data-r="21600">6h</button>
     <button data-r="86400">24h</button><button data-r="604800">7d</button>
-  </div>
-</header>
-<p id="error" class="card bad" role="alert" hidden></p>
-<div id="view">
-  <section class="two" id="nodes"></section>
-  <section class="two">
-    <div class="card"><h2>Services on prod-vm</h2><div class="scroll" id="services"></div></div>
-    <div class="card"><h2>Connection log</h2><div class="scroll" id="events"></div></div>
-  </section>
-  <section class="two" id="charts"></section>
-</div>
+  </div></div>
+<section class="grid two" id="charts"></section>
+<h2>Security on prod-vm, last 24 hours</h2>
+<section class="grid" id="security"></section>
+<h2>Memory and services</h2>
+<section class="grid two" id="more"></section>
 </main>
 <script>
-const IDS=['pi','vm'], COLOR={pi:'var(--pi)',vm:'var(--vm)'};
-const CHARTS=[
- ['cpu','CPU busy','%',100],['mem','Memory used','%',100],
- ['wait','Waiting for disk','%',5],['net','Network, in + out','kbit/s',10],
- ['temp','Pi temperature','°C',80]];
+const $=id=>document.getElementById(id), IDS=['pi','vm'];
+const COLOR={pi:'var(--pi)',vm:'var(--vm)'}, PIE=['var(--pi)','var(--vm)','var(--s3)','var(--s4)','#5b6b85'];
+const CHARTS=[['cpu','CPU busy','%',100],['mem','Memory used','%',100],['net','Network, in + out','kbit/s',10],
+ ['wait','Waiting for disk','%',5],['load','Load, 5 minutes','',1],['temp','Pi temperature','°C',100]];
 let range=21600, data=null, wanted=0;
-try{range=+localStorage.getItem('range')||range}catch{}
+try{const r=+localStorage.getItem('range');if([3600,21600,86400,604800].includes(r))range=r}catch{}
 
-function el(tag,attrs={},...kids){const e=document.createElement(tag);put(e,attrs,kids);return e}
-function svg(tag,attrs={},...kids){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);put(e,attrs,kids);return e}
-function put(e,attrs,kids){for(const k in attrs)e.setAttribute(k,attrs[k]);e.append(...kids)}
+// text always goes in as text nodes: login names come from strangers on the internet
+function put(e,a,kids){for(const k in a)if(a[k]!==undefined)e.setAttribute(k,a[k]);e.append(...kids.filter(k=>k!==null&&k!==undefined));return e}
+const el=(t,a={},...k)=>put(document.createElement(t),a,k);
+const svg=(t,a={},...k)=>put(document.createElementNS('http://www.w3.org/2000/svg',t),a,k);
 const has=v=>v!==null&&v!==undefined;
 const num=v=>!has(v)?'–':Math.abs(v)>=1000?Math.round(v).toLocaleString():v.toFixed(Math.abs(v)<10?1:0);
-const unit=(v,u)=>num(v)+(u==='%'?'%':' '+u);
+const unit=(v,u)=>num(v)+(u==='%'?'%':u?' '+u:'');
+const speed=k=>!has(k)?'–':k>=1000?(k/1000).toFixed(1)+' Mbit/s':Math.round(k)+' kbit/s';
+const size=m=>m>=1024?(m/1024).toFixed(1)+' GiB':Math.round(m)+' MiB';
 function span(s){if(!has(s))return'–';const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);
  return d?`${d}d ${h}h`:h?`${h}h ${m}m`:`${m}m`}
 const day=t=>new Date(t*1000).toLocaleDateString([],{day:'numeric',month:'short'});
 const clock=t=>new Date(t*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const when=t=>day(t)+' '+clock(t);
+const level=(key,v)=>!has(v)?'':v>=data.limits[key][1]?'bad':v>=data.limits[key][0]?'warn':'';
 
-function fact(label,value,note,level){
- const dd=el('dd',level?{class:level}:{},value);
- if(note)dd.append(el('small',{},note));
- return el('div',{},el('dt',{},label),dd)}
+const fact=(label,value,note,cls)=>el('div',{},el('dt',{},label),el('dd',{class:cls||undefined},value,note?el('small',{},note):null));
+function table(head,rows,right=[]){
+ const c=i=>({class:right.includes(i)?'n':undefined});
+ return el('div',{class:'scroll'},el('table',{},el('thead',{},el('tr',{},...head.map((h,i)=>el('th',c(i),h)))),
+  el('tbody',{},...rows.map(r=>el('tr',{},...r.map((v,i)=>el('td',c(i),v)))))))}
+
+function arc(r,from,to){ // fractions of a full turn, starting at the top
+ const p=f=>[60+r*Math.sin(f*2*Math.PI),60-r*Math.cos(f*2*Math.PI)], a=p(from), b=p(Math.min(to,from+.9999));
+ return `M${a}A${r},${r} 0 ${to-from>.5?1:0} 1 ${b}`}
+
+function ring(key,label,v,color,note){
+ const l=level(key,v), stroke=l==='bad'?'var(--bad)':l==='warn'?'var(--warn)':color;
+ const s=svg('svg',{viewBox:'0 0 120 120',role:'img','aria-label':`${label} ${has(v)?Math.round(v)+'%':'unknown'}`},
+  svg('circle',{cx:60,cy:60,r:48,fill:'none',stroke,'stroke-width':11,opacity:.2}));
+ if(v>0)s.append(svg('path',{d:arc(48,0,Math.min(v,100)/100),fill:'none',stroke,'stroke-width':11,'stroke-linecap':'round'}));
+ data.limits[key].forEach((t,i)=>s.append(svg('path',{d:arc(57.5,t/100-.006,t/100+.006),stroke:i?'var(--bad)':'var(--warn)','stroke-width':5,fill:'none'})));
+ s.append(svg('text',{x:60,y:68,'text-anchor':'middle',class:'v'},has(v)?Math.round(v)+'%':'–'));
+ return el('div',{class:'ring'},s,el('b',{class:l||undefined},(l==='bad'?'✕ ':l==='warn'?'! ':'')+label),el('span',{class:'quiet'},note||''))}
+
+function pie(parts,center,label,fmt){
+ const sum=parts.reduce((a,p)=>a+p[1],0)||1;let at=0;
+ const s=svg('svg',{viewBox:'0 0 120 120',role:'img','aria-label':parts.map(p=>`${p[0]} ${fmt(p[1])}`).join(', ')});
+ parts.forEach((p,i)=>{const f=p[1]/sum;if(f>0)s.append(svg('path',{d:arc(47,at,at+f),fill:'none',stroke:p[2],'stroke-width':18},
+   svg('title',{},`${p[0]}: ${fmt(p[1])} (${Math.round(f*100)}%)`)));at+=f});
+ at=0;if(parts.filter(p=>p[1]>0).length>1)parts.forEach(p=>{if(p[1]>0){const a=at*2*Math.PI;s.append(svg('line',{x1:60+37*Math.sin(a),y1:60-37*Math.cos(a),x2:60+57*Math.sin(a),y2:60-57*Math.cos(a),stroke:'var(--card)','stroke-width':2}))}at+=p[1]/sum});
+ s.append(svg('text',{x:60,y:62,'text-anchor':'middle',class:'v'},center),svg('text',{x:60,y:78,'text-anchor':'middle',class:'l'},label));
+ return el('div',{class:'pie'},s,el('ul',{},...parts.map(p=>el('li',{},el('i',{class:'dot',style:'background:'+p[2]}),el('span',{title:p[0]},p[0]),el('b',{},fmt(p[1]))))))}
 
 function nodeCard(id,n){
- const card=el('div',{class:'card'});
- const alerts=n.alerts||[];
- const critical=alerts.some(a=>a.level==='CRITICAL');
- const state=!n.online?['bad','✕ Not reachable']:critical?['bad','✕ Critical']:alerts.length?['warn','! Warning']:['good','✓ Online'];
- card.append(el('div',{class:'node-head'},el('span',{class:'key',style:'background:'+COLOR[id]}),
-  el('h2',{},n.name),el('span',{class:'state '+state[0]},state[1])));
+ const mine=data.alerts.filter(a=>a.where===n.name), crit=mine.some(a=>a.level==='critical');
+ const st=!n.online?['bad','✕ Not answering']:crit?['bad','✕ Critical']:mine.length?['warn','! Warning']:['good','✓ Healthy'];
+ const card=el('div',{class:'card node '+id},el('div',{class:'head'},el('h3',{class:'big'},n.name),
+  el('span',{class:'quiet'},n.os||''),el('span',{class:'state end '+st[0]},st[1])));
  if(!n.online){card.append(el('p',{class:'quiet'},n.seen?`Last answered ${when(n.seen)}.`:'No answer since the dashboard started.'));return card}
- const now=k=>{const p=n.charts[k].filter(p=>has(p[1]));return p.length?p[p.length-1][1]:null};
- const full=n.disk_pct, mem=now('mem'), ok=n.clock_synced;
- const dl=el('dl',{class:'facts'},
-  fact('Up for',span(n.uptime),n.uptime<3600?'restarted recently':'',n.uptime<3600?'warn':''),
-  fact('Disk full',has(full)?num(full)+'%':'–',has(n.disk_free_gib)?num(n.disk_free_gib)+' GiB free':'',full>=90?'bad':full>=80?'warn':''),
-  fact('Memory used',has(mem)?num(mem)+'%':'–',has(n.ram_mib)?'of '+(n.ram_mib/1024).toFixed(1)+' GiB':'',mem>=95?'bad':mem>=85?'warn':''),
-  fact('CPU busy',has(now('cpu'))?num(now('cpu'))+'%':'–'),
-  fact('Clock',has(ok)?ok?'Synced':'Not synced':'–','',ok===false?'bad':''));
- if(has(n.temp))dl.append(fact('Temperature',num(n.temp)+' °C','',n.temp>=80?'bad':n.temp>=70?'warn':''));
- card.append(dl);
- for(const a of alerts)card.append(el('p',{class:'alert '+(a.level==='CRITICAL'?'bad':'warn')},'! '+a.text));
- if(n.alerts===null)card.append(el('p',{class:'alert warn'},'! Netdata alerts could not be read'));
+ const c=COLOR[id], d=n.disk_gib, m=n.memory_mib;
+ card.append(el('div',{class:'rings'},
+  ring('cpu','CPU',n.cpu_pct,c,n.cores?`${n.cores} cores`:''),
+  ring('mem','Memory',n.mem_pct,c,m?size(m.used+m.cache+m.free)+' total':''),
+  ring('disk','Disk /',n.disk_pct,c,d?Math.round(d.free)+' GiB free':'')),
+ el('dl',{class:'facts'},
+  fact('Up for',span(n.uptime),n.uptime<3600?'restarted recently':''),
+  fact('Network in',speed(n.net_in)),fact('Network out',speed(n.net_out)),
+  has(n.temp)?fact('Temperature',num(n.temp)+' °C','',level('temp',n.temp)):fact('Processes',num(n.processes)),
+  fact('Clock',has(n.clock_synced)?n.clock_synced?'Synced':'Not synced':'–','',n.clock_synced===false?'warn':''),
+  fact('Load',has(n.load)?n.load.toFixed(2):'–','5-minute average'),
+  fact('Swap used',has(n.swap_pct)?Math.round(n.swap_pct)+'%':'–','',level('swap',n.swap_pct)),
+  fact('Kernel',n.kernel||'–')));
  return card}
 
 function nice(max){const p=10**Math.floor(Math.log10(max));for(const m of[1,2,2.5,5,10])if(m*p>=max)return m*p}
 
-function chart([key,title,u,floor]){
- const lines=IDS.map(id=>({id,name:data.nodes[id].name,pts:data.nodes[id].online?data.nodes[id].charts[key]:[]}))
-  .filter(l=>l.pts.some(p=>has(p[1])));
- const card=el('div',{class:'card'}), head=el('div',{class:'chart-head'},el('h2',{},title),el('span',{class:'quiet'},u));
+// lines: [{name,color,pts:[[time,value]]}]
+function plot(title,u,lines,t0,t1,floor,step,limits){
+ lines=lines.filter(l=>l.pts.some(p=>has(p[1])));
+ const card=el('div',{class:'card'}), head=el('div',{class:'head'},el('h3',{},title),el('span',{class:'quiet'},u));
  card.append(head);
  if(!lines.length){card.append(el('p',{class:'quiet'},'No data for this time range.'));return card}
- if(lines.length>1)head.append(el('span',{class:'legend'},...lines.map(l=>el('span',{},el('i',{class:'key',style:'background:'+COLOR[l.id]}),l.name))));
- const box=el('div',{class:'plot'});card.append(box);
- const tip=el('div',{class:'tip'});tip.hidden=true;
- const t1=data.now,t0=t1-data.range,H=190,L=44,R=10,T=8,B=24;
- const top=nice(Math.max(floor,...lines.flatMap(l=>l.pts.map(p=>p[1]||0))));
- const step=data.range/180;
- let W=0;
+ if(lines.length>1)head.append(el('span',{class:'legend'},...lines.map(l=>el('span',{},el('i',{class:'key',style:'background:'+l.color}),l.name))));
+ const box=el('div',{class:'plot'}), tip=el('div',{class:'tip'});tip.hidden=true;card.append(box);
+ const H=190,L=46,R=10,T=10,B=24,peak=nice(Math.max(floor,...lines.flatMap(l=>l.pts.map(p=>p[1]||0)))),top=u==='%'?Math.min(100,peak):peak;
+ const shown=(limits||[]).map((v,i)=>[v,i?'critical':'warning']).filter(l=>l[0]<top);
+ let W=0,at=t1;
  const X=t=>L+(W-L-R)*(t-t0)/(t1-t0), Y=v=>T+(H-T-B)*(1-v/top);
- const s=svg('svg',{role:'img',tabindex:0,'aria-label':`${title}, ${lines.map(l=>l.name).join(' and ')}. Use the arrow keys to read values.`});
+ const s=svg('svg',{role:'img',tabindex:0,'aria-label':`${title}: ${lines.map(l=>l.name).join(' and ')}. Use the arrow keys to read values.`});
  box.append(s,tip);
- const hair=svg('line',{stroke:'var(--ink2)','stroke-width':1,y1:T,y2:H-B,visibility:'hidden'});
- const dots=lines.map(l=>svg('circle',{r:4,fill:COLOR[l.id],stroke:'var(--card)','stroke-width':2,visibility:'hidden'}));
- function draw(){
+ const hair=svg('line',{stroke:'var(--ink2)',y1:T,y2:H-B,visibility:'hidden'});
+ const dots=lines.map(l=>svg('circle',{r:4,fill:l.color,stroke:'var(--card)','stroke-width':2,visibility:'hidden'}));
+ card.draw=()=>{
   W=box.clientWidth;if(!W)return;
   s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.replaceChildren();
-  for(const f of[0,.5,1]){const y=Y(top*f);
-   s.append(svg('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:'var(--line)'}),svg('text',{x:L-7,y:y+4,'text-anchor':'end'},num(top*f).replace('.0','')))}
+  for(const f of[0,.5,1])s.append(svg('line',{x1:L,x2:W-R,y1:Y(top*f),y2:Y(top*f),stroke:'var(--line)'}),
+   svg('text',{x:L-7,y:Y(top*f)+4,'text-anchor':'end'},num(top*f).replace('.0','')));
   for(const f of[0,.5,1]){const t=t0+(t1-t0)*f;
-   s.append(svg('text',{x:X(t),y:H-6,'text-anchor':f===0?'start':f===1?'end':'middle'},data.range>86400?day(t):clock(t)))}
-  for(const l of lines){let d='',prev=null;
+   s.append(svg('text',{x:X(t),y:H-6,'text-anchor':f===0?'start':f===1?'end':'middle'},t1-t0>86400?day(t):clock(t)))}
+  for(const[v,name]of shown)s.append(svg('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:'var(--ink2)','stroke-width':1.5,'stroke-dasharray':'6 4',opacity:.7}),
+   svg('text',{x:L+6,y:Y(v)+(name==='warning'?14:-3),class:'lim'},`${name} ${v}`));
+  for(const l of lines){const runs=[];let prev=null;
    for(const[t,v]of l.pts){if(!has(v)||t<t0){prev=null;continue}
-    d+=(prev!==null&&t-prev<step*3?'L':'M')+X(t).toFixed(1)+','+Y(v).toFixed(1);prev=t}
-   s.append(svg('path',{d,fill:'none',stroke:COLOR[l.id],'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}))}
-  s.append(hair,...dots)}
- let at=t1;
+    if(prev===null||t-prev>step*3)runs.push([]);runs[runs.length-1].push([X(t).toFixed(1),Y(v).toFixed(1)]);prev=t}
+   for(const r of runs){const d='M'+r.join('L');
+    s.append(svg('path',{d:`${d}L${r[r.length-1][0]},${H-B}L${r[0][0]},${H-B}Z`,fill:l.color,opacity:.1}),
+     svg('path',{d:r.length>1?d:d+'h.1',fill:'none',stroke:l.color,'stroke-width':r.length>1?2:6,'stroke-linejoin':'round','stroke-linecap':'round'}))}}
+  s.append(hair,...dots)};
  function show(t){
   at=Math.min(t1,Math.max(t0,t));const x=X(at);
-  hair.setAttribute('x1',x);hair.setAttribute('x2',x);hair.setAttribute('visibility','visible');
+  put(hair,{x1:x,x2:x,visibility:'visible'},[]);
   tip.replaceChildren(el('span',{class:'quiet'},when(at)));
-  lines.forEach((l,i)=>{const p=l.pts.reduce((a,b)=>Math.abs(b[0]-at)<Math.abs(a[0]-at)?b:a);
-   const ok=has(p[1])&&Math.abs(p[0]-at)<=step*2;
-   dots[i].setAttribute('visibility',ok?'visible':'hidden');
-   if(ok){dots[i].setAttribute('cx',X(p[0]));dots[i].setAttribute('cy',Y(p[1]))}
-   tip.append(el('div',{},el('i',{class:'key',style:'background:'+COLOR[l.id]}),el('b',{},ok?unit(p[1],u):'no data'),l.name))});
-  tip.hidden=false;
-  tip.style.left=Math.max(0,x>W/2?x-tip.offsetWidth-10:x+10)+'px'}
+  lines.forEach((l,i)=>{const p=l.pts.reduce((a,b)=>Math.abs(b[0]-at)<Math.abs(a[0]-at)?b:a), ok=has(p[1])&&Math.abs(p[0]-at)<=step*2;
+   put(dots[i],ok?{visibility:'visible',cx:X(p[0]),cy:Y(p[1])}:{visibility:'hidden'},[]);
+   tip.append(el('div',{},el('i',{class:'key',style:'background:'+l.color}),el('b',{},ok?unit(p[1],u):'no data'),l.name))});
+  tip.hidden=false;tip.style.left=Math.max(0,x>W/2?x-tip.offsetWidth-10:x+10)+'px'}
  function hide(){tip.hidden=true;[hair,...dots].forEach(e=>e.setAttribute('visibility','hidden'))}
- s.onpointermove=s.onpointerdown=e=>{const r=s.getBoundingClientRect();show(t0+(t1-t0)*(e.clientX-r.left-L)/(W-L-R))};
- s.onpointerleave=hide;s.onblur=hide;s.onfocus=()=>{if(s.matches(':focus-visible'))show(t1)};
+ s.onpointermove=s.onpointerdown=e=>show(t0+(t1-t0)*(e.clientX-s.getBoundingClientRect().left-L)/(W-L-R));
+ s.onpointerleave=s.onblur=hide;s.onfocus=()=>{if(s.matches(':focus-visible'))show(t1)};
  s.onkeydown=e=>{const k={ArrowLeft:-3,ArrowRight:3}[e.key];if(k){e.preventDefault();show(at+k*step)}};
- card.draw=draw;
  const rows=lines.map(l=>{const v=l.pts.map(p=>p[1]).filter(has);
   return[l.name,num(v[v.length-1]),num(v.reduce((a,b)=>a+b,0)/v.length),num(Math.max(...v))]});
- card.append(el('details',{},el('summary',{},'Numbers'),table(['Node','Now','Average','Highest'],rows,[1,2,3])));
+ card.append(el('details',{},el('summary',{},'Numbers'),table(['','Now','Average','Highest'],rows,[1,2,3])));
  return card}
 
-function table(head,rows,right=[]){
- const c=i=>right.includes(i)?{class:'n'}:{};
- return el('table',{},el('thead',{},el('tr',{},...head.map((h,i)=>el('th',c(i),h)))),
-  el('tbody',{},...rows.map(r=>el('tr',{},...r.map((v,i)=>el('td',c(i),v))))))}
+function connection(){
+ const k=data.link, up=k.up, online=(data.security.devices||[]).filter(d=>d.online);
+ const stop=(name,note)=>el('div',{class:'stop'},el('b',{},name),el('span',{class:'quiet'},note));
+ const wire=(ok,text)=>el('div',{class:'wire'+(ok?'':' down')},el('span',{},text),el('i'));
+ const vpn=data.security.vpn;
+ const left=el('div',{class:'card'},
+  el('div',{class:'link'},stop(data.nodes.pi.name,'at home'),wire(up,up?'SSH tunnel, encrypted':'Broken'),
+   stop(data.nodes.vm.name,'Oracle Cloud'),wire(vpn!==false,vpn===false?'VPN is off':'Tailscale, private'),
+   stop('Your devices',has(vpn)?`${online.length} connected`:'–')),
+  el('dl',{class:'facts'},
+   fact('Tunnel',up?'✓ Working':'✕ Down','',up?'good':'bad'),
+   fact('Pi reply time',has(k.now)?Math.round(k.now)+' ms':'–',has(k.typical)?`usually ${Math.round(k.typical)} ms`:'',level('link',k.now)),
+   fact('Checks answered',has(k.answered_pct)?(k.answered_pct===100?'100':Math.min(99.9,k.answered_pct).toFixed(1))+'%':'–',k.since?'since '+when(k.since):''),
+   fact('Devices on VPN',online.map(d=>d.name).join(', ')||'none')));
+ const log=el('div',{class:'card'},el('div',{class:'head'},el('h3',{},'Connection log')),
+  data.events.length?table(['When','What happened'],data.events.map(e=>{const n=data.nodes[e.node].name;
+   return[when(e.t),el('span',{class:e.kind==='down'?'bad':'good'},e.kind==='down'?`✕ ${n} stopped answering`:`✓ ${n} answered again`)]}))
+  :el('p',{class:'quiet'},'No outages recorded.'));
+ const from=Math.min(data.now-3600,Math.max(data.now-86400,k.since||0));
+ const c=plot('Pi reply time','ms',[{name:'ops-pi',color:COLOR.pi,pts:k.points}],from,data.now,50,300,data.limits.link);
+ $('connection').replaceChildren(left,el('div',{class:'grid two'},c,log));c.draw?.()}
+
+function bars(hours,until){
+ const box=el('div',{class:'plot'}), tip=el('div',{class:'tip'}), s=svg('svg',{role:'img','aria-label':'Blocked login attempts in each of the last 24 hours'});
+ tip.hidden=true;box.append(s,tip);
+ const H=190,L=34,T=10,B=24,top=nice(Math.max(10,...hours));
+ box.draw=()=>{const W=box.clientWidth;if(!W)return;const w=(W-L)/24,Y=v=>T+(H-T-B)*(1-v/top);
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.replaceChildren();
+  for(const f of[0,.5,1])s.append(svg('line',{x1:L,x2:W,y1:Y(top*f),y2:Y(top*f),stroke:'var(--line)'}),svg('text',{x:L-7,y:Y(top*f)+4,'text-anchor':'end'},num(top*f).replace('.0','')));
+  hours.forEach((v,i)=>{const x=L+i*w,y=Y(v),g=Math.min(24,w-2),x0=x+(w-g)/2,r=Math.min(4,H-B-y,g/2),b=H-B;
+   const bar=svg('path',{d:v?`M${x0},${b}V${y+r}q0,${-r} ${r},${-r}h${g-2*r}q${r},0 ${r},${r}V${b}Z`:'',fill:'var(--s5)'});
+   const hit=svg('rect',{x,y:T,width:w,height:H-T-B,fill:'transparent'});
+   hit.onpointerenter=hit.onpointerdown=()=>{bar.setAttribute('opacity',.7);const t=until-(23-i)*3600;
+    tip.replaceChildren(el('span',{class:'quiet'},`${clock(t-3600)} to ${clock(t)}`),el('div',{},el('b',{},v+' blocked')));
+    tip.hidden=false;tip.style.left=Math.max(0,i>12?x-tip.offsetWidth-6:x+w+6)+'px'};
+   hit.onpointerleave=()=>{bar.removeAttribute('opacity');tip.hidden=true};
+   s.append(bar,hit)});
+  s.append(svg('text',{x:L,y:H-6},'24h ago'),svg('text',{x:W,y:H-6,'text-anchor':'end'},'now'))};
+ return box}
+
+function security(){
+ const s=data.security, box=$('security');
+ const yes=(v,good,bad)=>!has(v)?['–','']:v?['✓ '+good,'good']:['✕ '+bad,'bad'];
+ const fw=yes(s.firewall,'On','Off'), pub=yes(has(s.public_links)?!s.public_links.length:null,'None',(s.public_links||[]).length+' open');
+ const top=el('div',{class:'card'},el('dl',{class:'facts'},
+  fact('Blocked login attempts',has(s.attempts)?s.attempts.toLocaleString():'–',has(s.sources)?`from ${s.sources} addresses`:''),
+  fact('Firewall',fw[0],'',fw[1]),
+  fact('Public web links',pub[0],'Tailscale Funnel',pub[1]),
+  fact('Listening ports',(s.ports||[]).join(', ')||'–',s.firewall?'firewall filters these':'')));
+ if(!s.log_ok){box.replaceChildren(top,el('div',{class:'card'},el('p',{class:'quiet'},has(s.log_ok)?'The SSH log could not be read.':'Reading the SSH log…')));return}
+ const chart=bars(s.hours,s.until);
+ const names=[...s.names.map((n,i)=>[n[0],n[1],PIE[i]])];if(s.names_other)names.push(['Other names',s.names_other,PIE[4]]);
+ box.replaceChildren(top,el('div',{class:'grid two'},
+  el('div',{class:'card'},el('div',{class:'head'},el('h3',{},'Blocked attempts per hour')),chart),
+  el('div',{class:'card'},el('div',{class:'head'},el('h3',{},'User names attackers tried')),
+   names.length?pie(names,s.attempts.toLocaleString(),'attempts',v=>v.toLocaleString()):el('p',{class:'quiet'},'No attempts.')),
+  el('div',{class:'card'},el('div',{class:'head'},el('h3',{},'Successful logins'),el('span',{class:'quiet'},'Check that you know every address')),
+   s.logins.length?table(['User','From','With','Last','Times'],s.logins.map(l=>[l.user,l.ip,l.how==='publickey'?'SSH key':l.how,when(l.last),l.count.toLocaleString()]),[4]):el('p',{class:'quiet'},'None.')),
+  el('div',{class:'card'},el('div',{class:'head'},el('h3',{},'Most active attackers')),
+   s.top_sources.length?table(['Address','Attempts'],s.top_sources.map(r=>[r[0],r[1].toLocaleString()]),[1]):el('p',{class:'quiet'},'None.'))));
+ chart.draw()}
+
+function more(){
+ const cards=IDS.filter(i=>data.nodes[i].online&&data.nodes[i].memory_mib).map(i=>{const n=data.nodes[i],m=n.memory_mib;
+  return el('div',{class:'card'},el('div',{class:'head'},el('h3',{},'Memory on '+n.name)),
+   pie([['In use',m.used,COLOR[i]],['Cache, reusable',m.cache,'var(--s3)'],['Free',m.free,'#5b6b85']],Math.round(n.mem_pct)+'%','in use',size))});
+ const word={ok:['good','✓ Running'],loop:['bad','✕ Crash loop'],failed:['bad','✕ Failed'],off:['warn','! Not running'],unknown:['','– Unknown']};
+ for(const i of IDS){const list=data.services.filter(s=>s.node===i), counts=list.some(s=>has(s.restarts));
+  cards.push(el('div',{class:'card'},el('div',{class:'head'},el('h3',{},'Services on '+data.nodes[i].name)),
+   list.length?table(['Service','State',...(counts?['Restarts']:[])],list.map(s=>[s.name,el('span',{class:word[s.state][0]||undefined},word[s.state][1]),...(counts?[has(s.restarts)?s.restarts.toLocaleString():'–']:[])]),[2])
+   :el('p',{class:'quiet'},data.nodes[i].online?'Service states could not be read.':'Unknown while the machine is not answering.')))}
+ $('more').replaceChildren(...cards)}
 
 function render(){
- const open=[...document.querySelectorAll('#charts .card')].map(c=>!!c.querySelector('details')?.open);
- nodes.replaceChildren(...IDS.map(id=>nodeCard(id,data.nodes[id])));
- const cards=CHARTS.map(chart);
- cards.forEach((c,i)=>{if(open[i]&&c.querySelector('details'))c.querySelector('details').open=true});
- charts.replaceChildren(...cards);cards.forEach(c=>c.draw?.());
- const word=s=>s.sub.startsWith('auto-restart')?['bad','✕ Crash loop']:s.active==='active'?['good','✓ Running']:s.active==='failed'?['bad','✕ Failed']:['warn','! '+s.sub];
- services.replaceChildren(data.services.length?table(['Service','State','Restarts'],data.services.map(s=>{const w=word(s);
-  return[s.name,el('span',{class:w[0]},w[1]),s.restarts.toLocaleString()]}),[2]):el('p',{class:'quiet'},'Service states could not be read.'));
- events.replaceChildren(data.events.length?table(['When','What happened'],data.events.map(e=>{
-  const n=data.nodes[e.node].name;return[when(e.t),el('span',{class:e.kind==='down'?'bad':'good'},e.kind==='down'?`✕ ${n} stopped answering`:`✓ ${n} answered again`)]}))
-  :el('p',{class:'quiet'},'No outages recorded since the dashboard was installed.'));
- updated.textContent='Updated '+clock(data.now)}
+ const open=new Set([...document.querySelectorAll('details[open]')].map(d=>d.closest('.card').querySelector('h3').textContent));
+ const crit=data.alerts.filter(a=>a.level==='critical').length, n=data.alerts.length;
+ const words=crit?`${crit} critical alert${crit>1?'s':''}`:n?`${n} warning${n>1?'s':''}`:'All good';
+ $('pill').replaceChildren(el('span',{class:'pill '+(crit?'critical':n?'warning':'good')},el('i',{class:'lamp'}),words));
+ document.title=(crit?'🔴 '+words+' | ':n?'🟡 '+words+' | ':'')+'Trading Infra';
+ const key=JSON.stringify(data.alerts);
+ if($('alerts').dataset.key!==key){$('alerts').dataset.key=key;
+  $('alerts').replaceChildren(...(!n?[el('div',{class:'card calm good'},'✓ No alerts. Both machines are fine.')]:[el('h2',{},'Alerts to fix'),el('ul',{class:'alerts'},...data.alerts.map(a=>el('li',{class:a.level},el('i',{class:'lamp'}),el('div',{class:'say'},el('b',{},(a.level==='critical'?'Critical: ':'Warning: ')+a.title),el('span',{class:'quiet'},a.detail),el('span',{class:'fix'},'How to fix: '+a.fix)),el('span',{class:'where'},a.where))))]))}
+ $('nodes').replaceChildren(...IDS.map(i=>nodeCard(i,data.nodes[i])));
+ connection();
+ const cards=CHARTS.map(([k,title,u,floor])=>plot(title,u,IDS.map(i=>({name:data.nodes[i].name,color:COLOR[i],pts:data.nodes[i].online?data.nodes[i].charts[k]:[]})),
+  data.now-data.range,data.now,floor,data.range/180,data.limits[k]));
+ $('charts').replaceChildren(...cards);cards.forEach(c=>c.draw?.());
+ security();more();
+ document.querySelectorAll('details').forEach(d=>{if(open.has(d.closest('.card').querySelector('h3').textContent))d.open=true});
+ $('updated').textContent='Updated '+clock(data.now)}
 
 async function load(){
- const mine=++wanted, ask=range;
+ const mine=++wanted;
  try{
-  const r=await fetch('/api/summary?range='+ask);
-  if(!r.ok)throw Error();
-  const d=await r.json();
+  const r=await fetch('/api/summary?range='+range);if(!r.ok)throw Error();
+  const d=await r.json();if(mine!==wanted)return;
+  data=d;if(!document.querySelector('.plot svg:hover,.plot svg:focus'))render();
+ }catch(e){
   if(mine!==wanted)return;
-  data=d;error.hidden=true;
-  if(!document.querySelector('svg:hover,svg:focus'))render();
- }catch{
-  if(mine!==wanted)return;
-  error.textContent='The dashboard server is not answering. '+(data?'These numbers are from '+clock(data.now)+'.':'');error.hidden=false}
- view.classList.remove('loading')}
-function mark(){document.querySelectorAll('.ranges button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===range))}
-document.querySelectorAll('.ranges button').forEach(b=>b.onclick=()=>{range=+b.dataset.r;try{localStorage.setItem('range',range)}catch{}
- mark();view.classList.add('loading');load()});
-const [nodes,charts,services,events,updated,error,view]=['nodes','charts','services','events','updated','error','view'].map(i=>document.getElementById(i));
-addEventListener('resize',()=>document.querySelectorAll('#charts .card').forEach(c=>c.draw?.()));
-mark();load();setInterval(()=>{if(!document.hidden)load()},15000);
+  console.error(e);
+  $('pill').replaceChildren(el('span',{class:'pill critical',role:'alert'},el('i',{class:'lamp'}),'Dashboard is not answering'));
+  $('updated').textContent=data?'Old numbers from '+clock(data.now):''}
+ $('charts').classList.remove('loading')}
+const buttons=[...document.querySelectorAll('.ranges button')], mark=()=>buttons.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===range));
+buttons.forEach(b=>b.onclick=()=>{range=+b.dataset.r;try{localStorage.setItem('range',range)}catch{}mark();$('charts').classList.add('loading');load()});
+addEventListener('resize',()=>document.querySelectorAll('.card,.plot').forEach(c=>c.draw?.()));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+mark();load();setInterval(()=>{if(!document.hidden)load()},15000);
 </script>
 </body>
 </html>
