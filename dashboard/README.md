@@ -123,10 +123,16 @@ brew services restart netdata
 
 ## Update
 
-On `ops-pi`, copy the files over with the same `scp` as above. Then on `prod-vm`, repeat the two `install -m 644` lines and run:
+The working copy lives on `prod-vm`, in `~/trading-infra-lab`. Edit there, then:
 ```bash
-sudo systemctl daemon-reload
-sudo systemctl restart infra-dashboard
+cd ~/trading-infra-lab/dashboard
+sudo install -m 644 server.py index.html /opt/trading/dashboard/
+sudo install -m 644 infra-dashboard.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl restart infra-dashboard
+```
+`prod-vm` faces the internet, so it holds no GitHub key. Commit there, then publish from `ops-pi`:
+```bash
+cd ~/linux-project/trading-infra-lab && git pull --ff-only vm:trading-infra-lab main && git push
 ```
 
 ## Undo
