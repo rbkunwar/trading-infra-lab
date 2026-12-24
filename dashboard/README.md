@@ -37,8 +37,8 @@ Everything important fits on one screen. Click a machine for the rest.
 | Machine cards | CPU, memory, disk, temperature, uptime or battery, network |
 | Chart | CPU, memory, network, temperature, disk wait or load, for 1 hour to 7 days |
 | Security | On every machine: firewall, blocked attacks, password logins, open ports, waiting security updates |
-| Live connections | Who is connected to prod-vm right now and how. A moving green line means data is flowing, red means broken, grey means asleep |
-| Last restart | When each machine last restarted and how long it has been up |
+| Who sends data to whom | How each machine's numbers reach prod-vm, and how my phone reads them. A moving green line means data is flowing, red means broken, grey means asleep |
+| Restarts | When each machine last restarted, how long it has been up, and when it restarts next. The VMs restart by themselves only if an update needs it; keep `AUTO_RESTART` in `server.py` the same as their settings |
 | Click a machine | Memory, services, kernel, swap, connection log; for prod-vm also who attacked and who logged in |
 
 "no sensor" is correct for cloud VMs: the real hardware belongs to Oracle.

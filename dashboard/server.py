@@ -63,6 +63,9 @@ def pairs(text):
     return dict(p.strip().split("=", 1) for p in text.split(",") if "=" in p)
 
 
+# When a machine restarts by itself IF an update needs it (UTC). Must match
+# Unattended-Upgrade::Automatic-Reboot-Time on that machine. Not listed = never by itself.
+AUTO_RESTART = {"vm": "18:00", "lab": "18:30"}
 CLOUD_URL = "https://app.netdata.cloud"
 CLOUD_SECONDS = 30  # cache Cloud answers, to stay well inside its limits
 LABELS = pairs(os.environ.get("DASH_LABELS", ""))
@@ -281,6 +284,8 @@ def collect(node, seconds):
         jobs["temp"] = (temp, seconds, POINTS)
     if laptop(node):
         jobs["battery"] = ("powersupply.capacity", 300, 1)
+    else:
+        jobs["restart"] = ("system.post_update_reboot_status", 300, 1)
     if node != "vm":  # prod-vm's facts are read on the spot, see watch_security()
         jobs["security"] = (SECURITY_CHART, 300, 1)
     futures = {k: pool.submit(series, node, *a) for k, a in jobs.items()}
@@ -344,9 +349,22 @@ def collect(node, seconds):
         "os": " ".join(filter(None, [about.get("os_name"), (about.get("os_version") or "").split(" (")[0]])),
         "kernel": about.get("kernel_version"),
         "netdata_alerts": active,
+        "restart": next_restart(node, last(raw.get("restart", [])).get("required")),
         "battery": last(raw.get("battery", [])).get("capacity"),
         "security": security_facts(raw["security"]) if "security" in raw else None,
     }
+
+
+def next_restart(node, required):
+    """Is a restart needed, and when will the machine do it by itself?"""
+    at = None
+    if node in AUTO_RESTART:
+        hour, minute = map(int, AUTO_RESTART[node].split(":"))
+        now = int(time.time())
+        at = now - now % 86400 + hour * 3600 + minute * 60
+        if at <= now:
+            at += 86400
+    return {"needed": None if required is None else required >= 0.5, "at": at}
 
 
 def security_facts(rows):

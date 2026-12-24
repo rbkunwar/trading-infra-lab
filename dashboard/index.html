@@ -122,8 +122,8 @@ dialog .wide{grid-column:1/-1}
  <section class="card"><div class="head"><h2>Security</h2><span class="quiet">last 24 hours</span></div><div id="security"></div></section>
 </div>
 <div class="mid">
- <section class="card"><div class="head"><h2>Live connections</h2><span class="quiet">with each machine's network speed</span></div><div id="network"></div></section>
- <section class="card"><div class="head"><h2>Last restart</h2></div><div id="restarts"></div></section>
+ <section class="card"><div class="head"><h2>Who sends data to whom</h2><span class="quiet">prod-vm collects from every machine, your phone and laptop read it there</span></div><div id="network"></div></section>
+ <section class="card"><div class="head"><h2>Restarts</h2></div><div id="restarts"></div></section>
 </div>
 </main>
 <dialog id="detail" aria-labelledby="detail-name"></dialog>
@@ -290,10 +290,10 @@ function security(){
 function network(){
  const k=data.link, vpn=data.security.vpn, dev=(data.security.devices||[]).filter(d=>d.online&&d.os!=='linux');
  const left=IDS.filter(i=>i!=='vm').map(i=>{const n=data.nodes[i], asleep=!n.online&&n.kind==='laptop', ok=i==='pi'?k.up:n.online;
-  return{name:n.name,c:color(i),state:ok?'ok':asleep?'idle':'down',wire:i==='pi'?`SSH tunnel${has(k.now)?', '+Math.round(k.now)+' ms':''}`:'Netdata Cloud',
-   note:ok?'✓ '+(n.online&&has(n.net_in)&&has(n.net_out)?speed(n.net_in+n.net_out):'connected'):asleep?'asleep':'✕ no answer'}});
- const right={name:'Your devices',c:'var(--ink2)',state:vpn===false?'down':dev.length?'ok':'idle',wire:'Tailscale',
-  note:vpn===false?'✕ VPN off':!has(vpn)?'–':dev.length?`✓ ${dev.length} connected`:'none connected'};
+  return{name:n.name,c:color(i),state:ok?'ok':asleep?'idle':'down',wire:i==='pi'?'by SSH tunnel':'by Netdata Cloud',
+   note:ok?'✓ sending':asleep?'asleep':'✕ no answer'}});
+ const right={name:'Your devices',c:'var(--ink2)',state:vpn===false?'down':dev.length?'ok':'idle',wire:'by Tailscale',
+  note:vpn===false?'✕ VPN off':!has(vpn)?'–':dev.length?`✓ ${dev.length} online`:'none connected'};
  const box=el('div',{class:'plot net'}), H=Math.max(150,left.length*54), vm=data.nodes.vm;
  const s=svg('svg',{role:'img',style:`height:${H}px`,'aria-label':[...left,right].map(m=>`${m.name}: ${m.wire}, ${m.note}`).join('. ')});
  box.append(s);
@@ -308,15 +308,20 @@ function network(){
    if(wide)s.append(svg('text',{x:mid,y:(y1+y2)/2-(Math.abs(y1-y2)>20?0:9),'text-anchor':'middle',class:'on'},m.wire))};
   left.forEach((m,i)=>{const y=H*(i+.5)/left.length;wire(lw,y,cx-bw/2,cy+(i-(left.length-1)/2)*10,m);node(0,y,m,lw)});
   wire(cx+bw/2,cy,W-bw,cy,right);node(W-bw,cy,right);
-  node(cx-bw/2,cy,{name:vm.name,c:color('vm'),state:vm.online?'ok':'down',note:vm.online?'✓ '+speed(has(vm.net_in)&&has(vm.net_out)?vm.net_in+vm.net_out:null):'✕ no answer'})};
+  node(cx-bw/2,cy,{name:vm.name,c:color('vm'),state:vm.online?'ok':'down',note:vm.online?'✓ collecting':'✕ no answer'})};
  const v=data.services, ok=v.filter(x=>x.state==='ok').length, known=v.filter(x=>x.state!=='unknown').length, e=data.events[0];
  $('network').replaceChildren(box,el('div',{class:'quiet foot'},el('span',{},'Services: ',v.length?mark(ok===known,`${ok} of ${v.length} running`,`${known-ok} not running`):'–'),
   el('span',{},'Last event: ',e?`${data.nodes[e.node]?.name||e.node} ${e.kind==='down'?'stopped answering':'came back'}, ${when(e.t)}`:'no outages recorded')));
  box.draw()}
 
+function next(n){
+ if(!n.online)return'–';if(n.kind==='laptop')return'When you choose';
+ const r=n.restart||{};if(!has(r.needed))return'–';
+ if(r.needed)return el('span',{class:'warn'},r.at?'! '+when(r.at):'! Needed: restart it yourself');
+ return el('span',{},'Not needed',r.at?el('span',{class:'quiet'},` (checks at ${clock(r.at)})`):null)}
 function restarts(){
- $('restarts').replaceChildren(table(['','When','Up for'],IDS.map(i=>{const n=data.nodes[i];
-  return[el('span',{},el('i',{class:'dot',style:`background:${color(i)};margin-right:8px`}),n.name),...(has(n.uptime)?[when(data.now-n.uptime),span(n.uptime)]:['–',n.kind==='laptop'?'asleep':'not answering'])]})))}
+ $('restarts').replaceChildren(table(['','Last','Up for','Next'],IDS.map(i=>{const n=data.nodes[i];
+  return[el('span',{},el('i',{class:'dot',style:`background:${color(i)};margin-right:8px`}),n.name),...(has(n.uptime)?[when(data.now-n.uptime),span(n.uptime)]:['–',n.kind==='laptop'?'asleep':'not answering']),next(n)]})))}
 
 // everything about one machine
 function detail(id){
