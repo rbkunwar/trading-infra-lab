@@ -10,74 +10,63 @@
 :root{color-scheme:dark;--page:#0b111c;--card:#131c2b;--card2:#1a2537;--ink:#eef2f8;--ink2:#a5b1c4;--line:#27344a;
  --pi:#338ced;--vm:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--good:#3ecf8e;--warn:#fbb315;--bad:#ff6b6b;--red:#dc3c3d}
 *{box-sizing:border-box}
-body{margin:0;color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:
- radial-gradient(900px 620px at 0 0,#338ced4d,transparent 70%),radial-gradient(900px 620px at 100% 0,#e7662440,transparent 70%),var(--page);background-repeat:no-repeat;min-height:100vh}
-main{max-width:1240px;margin:auto;padding:0 16px 56px}
-header{position:sticky;top:0;z-index:2;background:#0b111ce6;backdrop-filter:blur(8px);margin:0 -16px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
-#pill{text-decoration:none;color:inherit}
-#alerts{scroll-margin-top:64px;margin-top:6px}
-#alerts h2{margin:0 0 10px}
-h1{font-size:26px;line-height:1.2;margin:0;letter-spacing:-.01em}
-h2{font-size:19px;margin:32px 0 12px}
+body{margin:0;color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;background:
+ radial-gradient(900px 620px at 0 0,#338ced40,transparent 70%),radial-gradient(900px 620px at 100% 0,#e7662433,transparent 70%),var(--page);background-repeat:no-repeat;min-height:100vh}
+main{max-width:1400px;margin:auto;padding:0 16px 16px;display:grid;gap:12px}
+main>*{min-width:0}
+header{position:sticky;top:0;z-index:2;background:#0b111ce6;backdrop-filter:blur(8px);margin:0 -16px;padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+h1{font-size:22px;line-height:1.2;margin:0}
+h2{font-size:15px;margin:0}
 h3{font-size:15px;margin:0}
-.quiet{color:var(--ink2);font-size:13px}
+.quiet{color:var(--ink2);font-size:12.5px}
 .good{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}
-.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:600}
 .pill.critical{background:var(--red);border-color:var(--red);color:#fff}
+.pill.warning{background:#3a2c0c;border-color:var(--warn);color:var(--warn)}
 .lamp{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
-.grid{display:grid;gap:14px}
-.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
-.node.pi{background:linear-gradient(150deg,#338ced38,transparent 45%),var(--card)}
-.node.vm{background:linear-gradient(210deg,#e7662438,transparent 45%),var(--card)}
-.alerts{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
-.alerts li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 12px;padding:12px 16px;border-radius:12px;background:#3a2c0c;border:1px solid var(--warn)}
-.alerts .lamp{color:var(--warn);width:14px;height:14px}
-.alerts b{font-size:16px}
-.alerts .fix{flex-basis:100%;margin-top:4px;overflow-wrap:anywhere}
-.calm{border-color:#3ecf8e66;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.alerts{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.alerts li{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:10px;background:#3a2c0c;border:1px solid var(--warn)}
+.alerts li>div{min-width:0;overflow-wrap:anywhere}
+.alerts .lamp{color:var(--warn)}
 .alerts li.critical{background:#5d1b22;border-color:var(--bad)}
 .alerts li.critical .lamp{color:#fff}
-.alerts .where{font-size:13px;color:var(--ink2)}
-.alerts .say{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}
-.alerts li.critical :is(.where,.quiet){color:#ffd9d9}
-@keyframes alarm{50%{background:#b3262c;box-shadow:0 0 26px #ff4d4d99}}
+.alerts li.critical .quiet{color:#ffd9d9}
+.alerts .fix{display:block}
+@keyframes alarm{50%{background:#b3262c;box-shadow:0 0 22px #ff4d4d99}}
+@keyframes amber{50%{background:#7a5906;box-shadow:0 0 18px #fbb31566}}
 @keyframes blink{50%{opacity:.15}}
 .alerts li.critical,.pill.critical{animation:alarm 1.3s ease-in-out infinite}
-@keyframes amber{50%{background:#7a5906;box-shadow:0 0 22px #fbb31566}}
 .alerts li.warning,.pill.warning{animation:amber 1.8s ease-in-out infinite}
-.pill.warning{background:#3a2c0c;border-color:var(--warn);color:var(--warn)}
-.warning .lamp{animation:blink 1.8s ease-in-out infinite}
-.critical .lamp{animation:blink 1.3s ease-in-out infinite}
-.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:12px}
-.head h3.big{font-size:20px}
-.head .end{margin-left:auto}
-.state{font-weight:600}
-.key{display:inline-block;width:16px;height:4px;border-radius:2px;flex:none}
-.dot{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
-.rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px;text-align:center}
-.ring svg{width:100%;max-width:136px;display:block;margin:auto}
-.ring b{display:block;margin-top:4px}
-.ring .v{font-size:23px;font-weight:700;fill:var(--ink)}
-.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0}
-.facts dt{color:var(--ink2);font-size:13px}
-.facts dd{margin:0;font-size:18px;font-weight:600;overflow-wrap:anywhere}
-.facts small{display:block;font-size:12px;font-weight:400;color:var(--ink2)}
-.link{display:flex;align-items:center;margin:6px 0 20px}
-.stop{flex:0 1 190px;text-align:center;padding:12px 8px;border-radius:12px;background:var(--card2);border:1px solid var(--line);min-width:0}
-.stop b{display:block;overflow-wrap:anywhere}
-.wire{flex:1;min-width:26px;text-align:center;font-size:13px;color:var(--ink2);position:relative;padding-bottom:26px;margin-bottom:-4px}
-.wire i{position:absolute;left:0;right:0;bottom:8px;height:4px;background:repeating-linear-gradient(90deg,var(--good) 0 10px,transparent 10px 22px);background-size:22px 4px;animation:flow 1s linear infinite}
-.wire.down i{background:repeating-linear-gradient(90deg,var(--bad) 0 4px,transparent 4px 12px);animation:blink 1.3s infinite}
-@keyframes flow{to{background-position:22px 0}}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:32px 0 12px}
-.row h2{margin:0}
-.ranges{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);margin-left:auto}
-.ranges button{border:0;background:none;color:var(--ink2);font:inherit;padding:8px 14px;cursor:pointer}
-.ranges button:hover{color:var(--ink)}
-.ranges button[aria-pressed=true]{background:var(--ink);color:var(--page);font-weight:600}
+.critical .lamp,.warning .lamp{animation:blink 1.5s ease-in-out infinite}
+#nodes{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.node{position:relative;cursor:pointer;border-top:3px solid var(--c)}
+.node:hover{background:var(--card2)}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:8px}
+.head .end{margin-left:auto;font-weight:600}
+.open{all:unset;font-size:16px;font-weight:700;cursor:pointer}
+.open::after{content:"";position:absolute;inset:0}
+.node:has(.open:focus-visible){outline:2px solid #8cc2ff;outline-offset:2px}
+.rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.ring svg{width:100%;max-width:84px;display:block;margin:auto}
+.ring b{font-size:13px;font-weight:600}
+.ring .quiet{display:none}
+.ring .v{font-size:27px;font-weight:700;fill:var(--ink)}
+.line{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px;margin:10px 0 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:0}
+dt{color:var(--ink2);font-size:12px}
+dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+dd small{display:block;font-size:12px;font-weight:400;color:var(--ink2)}
+.facts dd{font-size:16px}
+.mid{display:grid;gap:12px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.tabs{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tabs button{border:0;background:none;color:var(--ink2);font:inherit;font-size:13px;padding:5px 10px;cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--page);font-weight:600}
 :is(button,svg,summary):focus-visible{outline:2px solid #8cc2ff;outline-offset:2px}
-.legend{margin-left:auto;display:flex;gap:14px;font-size:13px;color:var(--ink2)}
+.key{display:inline-block;width:14px;height:4px;border-radius:2px;flex:none}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.legend{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--ink2)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .plot{position:relative}
 .plot svg{display:block;width:100%;height:190px;touch-action:pan-y}
@@ -85,53 +74,59 @@ h3{font-size:15px;margin:0}
 .plot .lim{paint-order:stroke;stroke:var(--card);stroke-width:4px}
 .tip{position:absolute;top:4px;pointer-events:none;background:var(--card2);border:1px solid #3a4a66;border-radius:8px;padding:7px 10px;font-size:13px;white-space:nowrap;z-index:1}
 .tip div{display:flex;align-items:center;gap:7px}
-.pie{display:flex;align-items:center;gap:18px}
-.pie svg{width:132px;flex:none}
-.pie ul{list-style:none;margin:0;padding:0;flex:1;min-width:0;font-size:14px}
-.pie li{display:flex;align-items:center;gap:8px;padding:4px 0}
+#history .card{border:0;padding:0;background:none}
+.pie{display:flex;align-items:center;gap:16px}
+.pie svg{width:120px;flex:none}
+.pie ul{list-style:none;margin:0;padding:0;flex:1;min-width:0}
+.pie li{display:flex;align-items:center;gap:8px;padding:3px 0}
 .pie li span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pie li b{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pie .v{font-size:21px;font-weight:700;fill:var(--ink)}
 .pie .l{font-size:11px;fill:var(--ink2)}
 .scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th{text-align:left;font-weight:500;color:var(--ink2)}
-th,td{padding:7px 12px 7px 0;border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-weight:500;color:var(--ink2);font-size:12.5px}
+th,td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
 tr:last-child td{border-bottom:0}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;padding-right:0}
-details{margin-top:8px;font-size:13px;color:var(--ink2)}
+details{margin-top:6px;font-size:13px;color:var(--ink2)}
 summary{cursor:pointer}
 .loading{opacity:.5}
-#charts .card:last-child:nth-child(odd){grid-column:1/-1}
-@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:15px}.wire span{display:none}.stop{flex-basis:110px;font-size:14px}}
+#strip{display:flex;flex-wrap:wrap;gap:6px 26px}
+#strip b{margin-right:6px}
+dialog{color:inherit;background:var(--page);border:1px solid var(--line);border-radius:14px;padding:16px;width:min(980px,calc(100vw - 24px));max-height:88vh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog .body{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+dialog .wide{grid-column:1/-1}
+.close{border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;border-radius:8px;padding:5px 14px;cursor:pointer}
+@media (max-width:900px){.mid,dialog .body{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <main>
-<header><h1>Trading Infra</h1><a href="#alerts" id="pill"></a><span class="quiet" id="updated">Loading…</span></header>
-<section id="alerts" aria-live="polite"></section>
-<section class="grid two" id="nodes"></section>
-<h2>Connection between the machines</h2>
-<section class="grid" id="connection"></section>
-<div class="row"><h2>History</h2>
-  <div class="ranges" role="group" aria-label="Time range for the history charts">
-    <button data-r="3600">1h</button><button data-r="21600">6h</button>
-    <button data-r="86400">24h</button><button data-r="604800">7d</button>
-  </div></div>
-<section class="grid two" id="charts"></section>
-<h2>Security on prod-vm, last 24 hours</h2>
-<section class="grid" id="security"></section>
-<h2>Memory and services</h2>
-<section class="grid two" id="more"></section>
+<header><h1>Trading Infra</h1><span id="pill"></span><span class="quiet" id="updated">Loading…</span></header>
+<section id="alerts" aria-live="polite" hidden></section>
+<section id="nodes" aria-label="Machines"></section>
+<div class="mid">
+ <section class="card"><div class="head"><div class="tabs" id="metrics" role="group" aria-label="What the chart shows"></div>
+  <div class="tabs end" id="ranges" role="group" aria-label="Time range"><button data-r="3600">1h</button><button data-r="21600">6h</button><button data-r="86400">24h</button><button data-r="604800">7d</button></div></div>
+  <div id="history"></div></section>
+ <section class="card"><div class="head"><h2>Security</h2><span class="quiet">last 24 hours</span></div><div id="security"></div></section>
+</div>
+<section class="card" id="strip" aria-label="Connections and services"></section>
 </main>
+<dialog id="detail" aria-labelledby="detail-name"></dialog>
 <script>
-const $=id=>document.getElementById(id), IDS=['pi','vm'];
-const COLOR={pi:'var(--pi)',vm:'var(--vm)'}, PIE=['var(--pi)','var(--vm)','var(--s3)','var(--s4)','#5b6b85'];
-const CHARTS=[['cpu','CPU busy','%',100],['mem','Memory used','%',100],['net','Network, in + out','kbit/s',10],
- ['wait','Waiting for disk','%',5],['load','Load, 5 minutes','',1],['temp','Pi temperature','°C',100]];
-let range=21600, data=null, wanted=0;
-try{const r=+localStorage.getItem('range');if([3600,21600,86400,604800].includes(r))range=r}catch{}
+const $=id=>document.getElementById(id);let IDS=[];
+// colour follows the machine, never its place in a list
+const COLOR={pi:'var(--pi)',vm:'var(--vm)',lab:'var(--s3)',mac:'var(--s4)'}, GREY='#5b6b85', PIE=['var(--pi)','var(--vm)','var(--s3)','var(--s4)',GREY];
+const color=i=>COLOR[i]||'#8a9bb5';
+const METRICS=[['cpu','CPU','%',100],['mem','Memory','%',100],['net','Network','kbit/s, in + out',10],
+ ['temp','Temperature','°C',100],['wait','Disk wait','%',5],['load','Load','5-minute average',1]];
+let range=21600, metric='cpu', data=null, wanted=0;
+try{const r=+localStorage.getItem('range');if([3600,21600,86400,604800].includes(r))range=r;
+ const m=localStorage.getItem('metric');if(METRICS.some(x=>x[0]===m))metric=m}catch{}
 
 // text always goes in as text nodes: login names come from strangers on the internet
 function put(e,a,kids){for(const k in a)if(a[k]!==undefined)e.setAttribute(k,a[k]);e.append(...kids.filter(k=>k!==null&&k!==undefined));return e}
@@ -176,27 +171,6 @@ function pie(parts,center,label,fmt){
  at=0;if(parts.filter(p=>p[1]>0).length>1)parts.forEach(p=>{if(p[1]>0){const a=at*2*Math.PI;s.append(svg('line',{x1:60+37*Math.sin(a),y1:60-37*Math.cos(a),x2:60+57*Math.sin(a),y2:60-57*Math.cos(a),stroke:'var(--card)','stroke-width':2}))}at+=p[1]/sum});
  s.append(svg('text',{x:60,y:62,'text-anchor':'middle',class:'v'},center),svg('text',{x:60,y:78,'text-anchor':'middle',class:'l'},label));
  return el('div',{class:'pie'},s,el('ul',{},...parts.map(p=>el('li',{},el('i',{class:'dot',style:'background:'+p[2]}),el('span',{title:p[0]},p[0]),el('b',{},fmt(p[1]))))))}
-
-function nodeCard(id,n){
- const mine=data.alerts.filter(a=>a.where===n.name), crit=mine.some(a=>a.level==='critical');
- const st=!n.online?['bad','✕ Not answering']:crit?['bad','✕ Critical']:mine.length?['warn','! Warning']:['good','✓ Healthy'];
- const card=el('div',{class:'card node '+id},el('div',{class:'head'},el('h3',{class:'big'},n.name),
-  el('span',{class:'quiet'},n.os||''),el('span',{class:'state end '+st[0]},st[1])));
- if(!n.online){card.append(el('p',{class:'quiet'},n.seen?`Last answered ${when(n.seen)}.`:'No answer since the dashboard started.'));return card}
- const c=COLOR[id], d=n.disk_gib, m=n.memory_mib;
- card.append(el('div',{class:'rings'},
-  ring('cpu','CPU',n.cpu_pct,c,n.cores?`${n.cores} cores`:''),
-  ring('mem','Memory',n.mem_pct,c,m?size(m.used+m.cache+m.free)+' total':''),
-  ring('disk','Disk /',n.disk_pct,c,d?Math.round(d.free)+' GiB free':'')),
- el('dl',{class:'facts'},
-  fact('Up for',span(n.uptime),n.uptime<3600?'restarted recently':''),
-  fact('Network in',speed(n.net_in)),fact('Network out',speed(n.net_out)),
-  has(n.temp)?fact('Temperature',num(n.temp)+' °C','',level('temp',n.temp)):fact('Processes',num(n.processes)),
-  fact('Clock',has(n.clock_synced)?n.clock_synced?'Synced':'Not synced':'–','',n.clock_synced===false?'warn':''),
-  fact('Load',has(n.load)?n.load.toFixed(2):'–','5-minute average'),
-  fact('Swap used',has(n.swap_pct)?Math.round(n.swap_pct)+'%':'–','',level('swap',n.swap_pct)),
-  fact('Kernel',n.kernel||'–')));
- return card}
 
 function nice(max){const p=10**Math.floor(Math.log10(max));for(const m of[1,2,2.5,5,10])if(m*p>=max)return m*p}
 
@@ -249,28 +223,6 @@ function plot(title,u,lines,t0,t1,floor,step,limits){
  card.append(el('details',{},el('summary',{},'Numbers'),table(['','Now','Average','Highest'],rows,[1,2,3])));
  return card}
 
-function connection(){
- const k=data.link, up=k.up, online=(data.security.devices||[]).filter(d=>d.online);
- const stop=(name,note)=>el('div',{class:'stop'},el('b',{},name),el('span',{class:'quiet'},note));
- const wire=(ok,text)=>el('div',{class:'wire'+(ok?'':' down')},el('span',{},text),el('i'));
- const vpn=data.security.vpn;
- const left=el('div',{class:'card'},
-  el('div',{class:'link'},stop(data.nodes.pi.name,'at home'),wire(up,up?'SSH tunnel, encrypted':'Broken'),
-   stop(data.nodes.vm.name,'Oracle Cloud'),wire(vpn!==false,vpn===false?'VPN is off':'Tailscale, private'),
-   stop('Your devices',has(vpn)?`${online.length} connected`:'–')),
-  el('dl',{class:'facts'},
-   fact('Tunnel',up?'✓ Working':'✕ Down','',up?'good':'bad'),
-   fact('Pi reply time',has(k.now)?Math.round(k.now)+' ms':'–',has(k.typical)?`usually ${Math.round(k.typical)} ms`:'',level('link',k.now)),
-   fact('Checks answered',has(k.answered_pct)?(k.answered_pct===100?'100':Math.min(99.9,k.answered_pct).toFixed(1))+'%':'–',k.since?'since '+when(k.since):''),
-   fact('Devices on VPN',online.map(d=>d.name).join(', ')||'none')));
- const log=el('div',{class:'card'},el('div',{class:'head'},el('h3',{},'Connection log')),
-  data.events.length?table(['When','What happened'],data.events.map(e=>{const n=data.nodes[e.node].name;
-   return[when(e.t),el('span',{class:e.kind==='down'?'bad':'good'},e.kind==='down'?`✕ ${n} stopped answering`:`✓ ${n} answered again`)]}))
-  :el('p',{class:'quiet'},'No outages recorded.'));
- const from=Math.min(data.now-3600,Math.max(data.now-86400,k.since||0));
- const c=plot('Pi reply time','ms',[{name:'ops-pi',color:COLOR.pi,pts:k.points}],from,data.now,50,300,data.limits.link);
- $('connection').replaceChildren(left,el('div',{class:'grid two'},c,log));c.draw?.()}
-
 function bars(hours,until){
  const box=el('div',{class:'plot'}), tip=el('div',{class:'tip'}), s=svg('svg',{role:'img','aria-label':'Blocked login attempts in each of the last 24 hours'});
  tip.hidden=true;box.append(s,tip);
@@ -289,55 +241,104 @@ function bars(hours,until){
   s.append(svg('text',{x:L,y:H-6},'24h ago'),svg('text',{x:W,y:H-6,'text-anchor':'end'},'now'))};
  return box}
 
-function security(){
- const s=data.security, box=$('security');
- const yes=(v,good,bad)=>!has(v)?['–','']:v?['✓ '+good,'good']:['✕ '+bad,'bad'];
- const fw=yes(s.firewall,'On','Off'), pub=yes(has(s.public_links)?!s.public_links.length:null,'None',(s.public_links||[]).length+' open');
- const top=el('div',{class:'card'},el('dl',{class:'facts'},
-  fact('Blocked login attempts',has(s.attempts)?s.attempts.toLocaleString():'–',has(s.sources)?`from ${s.sources} addresses`:''),
-  fact('Firewall',fw[0],'',fw[1]),
-  fact('Public web links',pub[0],'Tailscale Funnel',pub[1]),
-  fact('Listening ports',(s.ports||[]).join(', ')||'–',s.firewall?'firewall filters these':'')));
- if(!s.log_ok){box.replaceChildren(top,el('div',{class:'card'},el('p',{class:'quiet'},has(s.log_ok)?'The SSH log could not be read.':'Reading the SSH log…')));return}
- const chart=bars(s.hours,s.until);
- const names=[...s.names.map((n,i)=>[n[0],n[1],PIE[i]])];if(s.names_other)names.push(['Other names',s.names_other,PIE[4]]);
- box.replaceChildren(top,el('div',{class:'grid two'},
-  el('div',{class:'card'},el('div',{class:'head'},el('h3',{},'Blocked attempts per hour')),chart),
-  el('div',{class:'card'},el('div',{class:'head'},el('h3',{},'User names attackers tried')),
-   names.length?pie(names,s.attempts.toLocaleString(),'attempts',v=>v.toLocaleString()):el('p',{class:'quiet'},'No attempts.')),
-  el('div',{class:'card'},el('div',{class:'head'},el('h3',{},'Successful logins'),el('span',{class:'quiet'},'Check that you know every address')),
-   s.logins.length?table(['User','From','With','Last','Times'],s.logins.map(l=>[l.user,l.ip,l.how==='publickey'?'SSH key':l.how,when(l.last),l.count.toLocaleString()]),[4]):el('p',{class:'quiet'},'None.')),
-  el('div',{class:'card'},el('div',{class:'head'},el('h3',{},'Most active attackers')),
-   s.top_sources.length?table(['Address','Attempts'],s.top_sources.map(r=>[r[0],r[1].toLocaleString()]),[1]):el('p',{class:'quiet'},'None.'))));
- chart.draw()}
 
-function more(){
- const cards=IDS.filter(i=>data.nodes[i].online&&data.nodes[i].memory_mib).map(i=>{const n=data.nodes[i],m=n.memory_mib;
-  return el('div',{class:'card'},el('div',{class:'head'},el('h3',{},'Memory on '+n.name)),
-   pie([['In use',m.used,COLOR[i]],['Cache, reusable',m.cache,'var(--s3)'],['Free',m.free,'#5b6b85']],Math.round(n.mem_pct)+'%','in use',size))});
+const status=n=>{const mine=data.alerts.filter(a=>a.where===n.name);
+ return !n.online?(n.kind==='laptop'?['','💤 Asleep']:['bad','✕ Not answering'])
+  :mine.some(a=>a.level==='critical')?['bad','✕ Critical']:mine.length?['warn','! Warning']:['good','✓ Healthy']};
+
+function nodeCard(id){
+ const n=data.nodes[id], st=status(n), c=color(id);
+ const open=el('button',{class:'open','aria-haspopup':'dialog',title:'Show everything about '+n.name},n.name);open.onclick=()=>detail(id);
+ const card=el('div',{class:'card node',style:'--c:'+c},el('div',{class:'head'},open,el('span',{class:'end '+st[0]},st[1])));
+ if(!n.online){card.append(el('span',{class:'quiet'},n.seen?`Last seen ${when(n.seen)}.`:'Not seen since the dashboard started.'));return card}
+ card.append(el('div',{class:'rings'},ring('cpu','CPU',n.cpu_pct,c),ring('mem','Memory',n.mem_pct,c),ring('disk','Disk',n.disk_pct,c)),
+  el('dl',{class:'line'},
+   has(n.temp)?fact('Temperature',Math.round(n.temp)+' °C','',n.kind==='laptop'?'':level('temp',n.temp)):fact('Temperature','no sensor'),
+   has(n.battery)?fact('Battery',Math.round(n.battery)+'%'):fact('Up for',span(n.uptime)),
+   fact('Network',speed(has(n.net_in)&&has(n.net_out)?n.net_in+n.net_out:null))));
+ return card}
+
+function history(){
+ const[k,title,u,floor]=METRICS.find(m=>m[0]===metric);
+ const c=plot(title,u,IDS.map(i=>({name:data.nodes[i].name,color:color(i),pts:data.nodes[i].online?data.nodes[i].charts[k]:[]})),
+  data.now-data.range,data.now,floor,data.range/180,data.limits[k]);
+ $('history').replaceChildren(c);c.draw?.()}
+
+const mark=(v,good,bad,cls='bad')=>!has(v)?'–':el('span',{class:v?'good':cls},v?'✓ '+good:(cls==='bad'?'✕ ':'! ')+bad);
+const zero=v=>!has(v)?'–':v?el('span',{class:'warn'},'! '+v.toLocaleString()):el('span',{class:'good'},'✓ 0');
+function security(){
+ const f=IDS.map(i=>data.nodes[i].online?data.nodes[i].security||{}:{});
+ const rows=IDS.map((i,x)=>{const s=f[x], off=s.ssh===false;
+  return[data.nodes[i].name,mark(s.firewall,'On','Off'),off?'SSH off':has(s.blocked)?s.blocked.toLocaleString():'–',
+   off?'SSH off':zero(s.passwords),has(s.ports)?String(s.ports):'–',zero(s.updates)]});
+ const pub=data.security.public_links, missing=IDS.filter((i,x)=>data.nodes[i].online&&!f[x].collector).map(i=>data.nodes[i].name);
+ $('security').replaceChildren(table(['','Firewall','Attacks blocked','Password logins','Open ports','Security updates'],rows),
+  el('div',{class:'quiet',style:'margin-top:8px'},'Pages open to the internet: ',has(pub)?mark(!pub.length,'none',pub.join(', ')):'–',
+   missing.length?`. No security data yet from ${missing.join(', ')}.`:''))}
+
+function strip(){
+ const k=data.link, dev=(data.security.devices||[]).filter(d=>d.online), vpn=data.security.vpn, s=data.services, ok=s.filter(x=>x.state==='ok').length;
+ const known=s.filter(x=>x.state!=='unknown').length, e=data.events[0];
+ const bit=(name,...v)=>el('span',{},el('b',{},name),...v);
+ $('strip').replaceChildren(
+  bit(`${data.nodes.pi.name} → ${data.nodes.vm.name}`,mark(k.up,`tunnel, ${has(k.now)?Math.round(k.now):'–'} ms`,'down')),
+  bit(`${data.nodes.vm.name} → your devices`,mark(has(vpn)?vpn:null,`Tailscale, ${dev.length} connected`,'VPN off')),
+  bit('Services',s.length?mark(ok===known,`${ok} of ${s.length} running`,`${known-ok} not running`):'–'),
+  bit('Last event',el('span',{class:'quiet'},e?`${data.nodes[e.node]?.name||e.node} ${e.kind==='down'?'stopped answering':'came back'}, ${when(e.t)}`:'no outages recorded')))}
+
+// everything about one machine
+function detail(id){
+ const n=data.nodes[id], m=n.memory_mib, f=n.security||{}, box=$('detail'), draw=[];
+ const part=(title,...k)=>el('div',{class:'card'},el('div',{class:'head'},el('h3',{},title)),...k);
+ const close=el('button',{class:'close end'},'Close');close.onclick=()=>box.close();
+ const body=el('div',{class:'body'});
+ box.replaceChildren(el('div',{class:'head'},el('h2',{id:'detail-name',style:'font-size:20px'},n.name),el('span',{class:'quiet'},`${n.os||''} · ${clock(data.now)}`),close),body);
+ if(n.online){
+  body.append(el('div',{class:'card wide'},el('dl',{class:'facts'},
+   fact('Up for',span(n.uptime)),fact('Network in',speed(n.net_in)),fact('Network out',speed(n.net_out)),
+   fact('Load',has(n.load)?n.load.toFixed(2):'–',n.cores?n.cores+' cores':''),
+   fact('Disk free',n.disk_gib?Math.round(n.disk_gib.free)+' GiB':'–'),
+   n.kind==='laptop'?fact('Swap','Automatic','macOS sizes it'):fact('Swap used',has(n.swap_pct)?Math.round(n.swap_pct)+'%':'–','',level('swap',n.swap_pct)),
+   has(n.temp)?fact('Temperature',Math.round(n.temp)+' °C'):null,has(n.battery)?fact('Battery',Math.round(n.battery)+'%'):null,
+   has(f.encrypted)?fact('Disk encryption',f.encrypted?'✓ On':'✕ Off','FileVault',f.encrypted?'good':'bad'):null,
+   fact('Clock',has(n.clock_synced)?n.clock_synced?'Synced':'Not synced':'–','',n.clock_synced===false?'warn':''),
+   has(n.processes)?fact('Processes',num(n.processes)):null,fact('Kernel',n.kernel||'–'),
+   fact('Read through',n.via==='cloud'?'Netdata Cloud':'direct'))));
+  if(m)body.append(part('Memory',pie([['In use',m.used,color(id)],['Cache, reusable',m.cache,'var(--s5)'],['Free',m.free,GREY]],Math.round(n.mem_pct)+'%','in use',size)))}
+ else body.append(el('div',{class:'card wide'},n.kind==='laptop'?'Asleep or away. It comes back when it wakes up.':'This machine is not answering.'));
  const word={ok:['good','✓ Running'],loop:['bad','✕ Crash loop'],failed:['bad','✕ Failed'],off:['warn','! Not running'],unknown:['','– Unknown']};
- for(const i of IDS){const list=data.services.filter(s=>s.node===i), counts=list.some(s=>has(s.restarts));
-  cards.push(el('div',{class:'card'},el('div',{class:'head'},el('h3',{},'Services on '+data.nodes[i].name)),
-   list.length?table(['Service','State',...(counts?['Restarts']:[])],list.map(s=>[s.name,el('span',{class:word[s.state][0]||undefined},word[s.state][1]),...(counts?[has(s.restarts)?s.restarts.toLocaleString():'–']:[])]),[2])
-   :el('p',{class:'quiet'},data.nodes[i].online?'Service states could not be read.':'Unknown while the machine is not answering.')))}
- $('more').replaceChildren(...cards)}
+ const list=data.services.filter(s=>s.node===id), counts=list.some(s=>has(s.restarts));
+ if(list.length)body.append(part('Services',table(['Service','State',...(counts?['Restarts']:[])],
+  list.map(s=>[s.name,el('span',{class:word[s.state][0]||undefined},word[s.state][1]),...(counts?[has(s.restarts)?s.restarts.toLocaleString():'–']:[])]),[2])));
+ if(id==='pi'){const k=data.link, c=plot('Reply time to '+data.nodes.vm.name,'ms',[{name:n.name,color:color(id),pts:k.points}],
+   Math.min(data.now-3600,Math.max(data.now-86400,k.since||0)),data.now,50,300,data.limits.link);
+  body.append(c);draw.push(c)}
+ if(id==='vm'&&data.security.log_ok){const s=data.security, b=bars(s.hours,s.until);draw.push(b);
+  const names=s.names.map((x,i)=>[x[0],x[1],PIE[i]]);if(s.names_other)names.push(['Other names',s.names_other,GREY]);
+  body.append(part('Blocked attempts per hour',b),
+   part('User names attackers tried',names.length?pie(names,s.attempts.toLocaleString(),'attempts',v=>v.toLocaleString()):'None.'),
+   part('Successful logins',s.logins.length?table(['User','From','With','Last','Times'],s.logins.map(l=>[l.user,l.ip,l.how==='publickey'?'SSH key':l.how,when(l.last),l.count.toLocaleString()]),[4]):'None.'),
+   part('Most active attackers',s.top_sources.length?table(['Address','Attempts'],s.top_sources.map(r=>[r[0],r[1].toLocaleString()]),[1]):'None.'),
+   part('Open ports',(s.ports||[]).join(', ')||'–',el('div',{class:'quiet'},s.firewall?'The firewall filters these.':'')))}
+ const ev=data.events.filter(e=>e.node===id);
+ if(ev.length)body.append(part('Connection log',table(['When','What happened'],ev.map(e=>[when(e.t),el('span',{class:e.kind==='down'?'bad':'good'},e.kind==='down'?'✕ Stopped answering':'✓ Answered again')]))));
+ box.showModal();draw.forEach(c=>c.draw?.())}
+$('detail').onclick=e=>{if(e.target===$('detail'))$('detail').close()};
 
 function render(){
- const open=new Set([...document.querySelectorAll('details[open]')].map(d=>d.closest('.card').querySelector('h3').textContent));
+ IDS=Object.keys(data.nodes);
  const crit=data.alerts.filter(a=>a.level==='critical').length, n=data.alerts.length;
  const words=crit?`${crit} critical alert${crit>1?'s':''}`:n?`${n} warning${n>1?'s':''}`:'All good';
  $('pill').replaceChildren(el('span',{class:'pill '+(crit?'critical':n?'warning':'good')},el('i',{class:'lamp'}),words));
  document.title=(crit?'🔴 '+words+' | ':n?'🟡 '+words+' | ':'')+'Trading Infra';
- const key=JSON.stringify(data.alerts);
- if($('alerts').dataset.key!==key){$('alerts').dataset.key=key;
-  $('alerts').replaceChildren(...(!n?[el('div',{class:'card calm good'},'✓ No alerts. Both machines are fine.')]:[el('h2',{},'Alerts to fix'),el('ul',{class:'alerts'},...data.alerts.map(a=>el('li',{class:a.level},el('i',{class:'lamp'}),el('div',{class:'say'},el('b',{},(a.level==='critical'?'Critical: ':'Warning: ')+a.title),el('span',{class:'quiet'},a.detail),el('span',{class:'fix'},'How to fix: '+a.fix)),el('span',{class:'where'},a.where))))]))}
- $('nodes').replaceChildren(...IDS.map(i=>nodeCard(i,data.nodes[i])));
- connection();
- const cards=CHARTS.map(([k,title,u,floor])=>plot(title,u,IDS.map(i=>({name:data.nodes[i].name,color:COLOR[i],pts:data.nodes[i].online?data.nodes[i].charts[k]:[]})),
-  data.now-data.range,data.now,floor,data.range/180,data.limits[k]));
- $('charts').replaceChildren(...cards);cards.forEach(c=>c.draw?.());
- security();more();
- document.querySelectorAll('details').forEach(d=>{if(open.has(d.closest('.card').querySelector('h3').textContent))d.open=true});
+ const key=JSON.stringify(data.alerts), box=$('alerts');
+ if(box.dataset.key!==key){box.dataset.key=key;box.hidden=!n;
+  box.replaceChildren(el('ul',{class:'alerts'},...data.alerts.map(a=>el('li',{class:a.level},el('i',{class:'lamp'}),
+   el('div',{},el('b',{},`${a.where}: ${a.title} `),el('span',{class:'quiet'},a.detail),el('span',{class:'fix'},'How to fix: '+a.fix))))))}
+ if(!document.activeElement?.classList.contains('open'))$('nodes').replaceChildren(...IDS.map(nodeCard));
+ else{const i=[...document.querySelectorAll('.open')].indexOf(document.activeElement);$('nodes').replaceChildren(...IDS.map(nodeCard));document.querySelectorAll('.open')[i]?.focus()}
+ const open=$('history').querySelector('details')?.open;history();if(open)$('history').querySelector('details').open=true;
+ security();strip();
  $('updated').textContent='Updated '+clock(data.now)}
 
 async function load(){
@@ -351,12 +352,15 @@ async function load(){
   console.error(e);
   $('pill').replaceChildren(el('span',{class:'pill critical',role:'alert'},el('i',{class:'lamp'}),'Dashboard is not answering'));
   $('updated').textContent=data?'Old numbers from '+clock(data.now):''}
- $('charts').classList.remove('loading')}
-const buttons=[...document.querySelectorAll('.ranges button')], mark=()=>buttons.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===range));
-buttons.forEach(b=>b.onclick=()=>{range=+b.dataset.r;try{localStorage.setItem('range',range)}catch{}mark();$('charts').classList.add('loading');load()});
+ $('history').classList.remove('loading')}
+const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const press=()=>{for(const b of $('ranges').children)b.setAttribute('aria-pressed',+b.dataset.r===range);
+ for(const b of $('metrics').children)b.setAttribute('aria-pressed',b.dataset.m===metric)};
+$('metrics').append(...METRICS.map(([k,t])=>{const b=el('button',{'data-m':k},t);b.onclick=()=>{metric=k;keep('metric',k);press();if(data)history()};return b}));
+for(const b of $('ranges').children)b.onclick=()=>{range=+b.dataset.r;keep('range',range);press();$('history').classList.add('loading');load()};
 addEventListener('resize',()=>document.querySelectorAll('.card,.plot').forEach(c=>c.draw?.()));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
-mark();load();setInterval(()=>{if(!document.hidden)load()},15000);
+press();load();setInterval(()=>{if(!document.hidden)load()},15000);
 </script>
 </body>
 </html>

@@ -1,0 +1,59 @@
+#!/bin/sh
+# Netdata plugin: a few security facts as one chart, lab.security, every minute.
+# Runs as the netdata user on Linux and macOS. It only reads, and it sends numbers,
+# never addresses or user names. A fact it cannot read is left out, not sent as 0.
+#
+# Linux: /etc/netdata/custom-plugins.d/   Mac: $(brew --prefix)/etc/netdata/custom-plugins.d/
+# Counting logins needs the log: sudo usermod -aG systemd-journal netdata
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH LC_ALL=C
+every=60
+
+set_() { [ -n "$2" ] && echo "SET $1 = $2"; }
+
+linux() {
+  if [ -r /etc/ufw/ufw.conf ]; then
+    grep -q '^ENABLED=yes' /etc/ufw/ufw.conf && firewall=1 || firewall=0
+  fi
+  ports=$(ss -Hltn | awk '{print $4}' | grep -vE '^(127\.|\[::1\]|100\.|\[fd7a:)' | sed 's/.*://' | sort -u)
+  updates=$(sed -n 's/^\([0-9]*\) of these updates.*security.*/\1/p' \
+    /var/lib/update-notifier/updates-available 2>/dev/null)
+  [ -r /var/lib/update-notifier/updates-available ] && updates=${updates:-0}
+  if id -nG | grep -qw systemd-journal; then
+    # one connection (one process number) counts once
+    counts=$(journalctl -q -t sshd -t sshd-session --since -24h -o short --no-hostname --no-pager | awk '
+      { pid = $4 }
+      /: (Invalid|.*authenticating|.*by invalid) user / { bad[pid] = 1 }
+      /: Accepted password for / { pw[pid] = 1 }
+      END { for (p in bad) b++; for (p in pw) w++; print b + 0, w + 0 }')
+    blocked=${counts% *} passwords=${counts#* }
+  fi
+}
+
+mac() {
+  case $(/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate 2>/dev/null) in
+    *"State = 0"*) firewall=0 ;; *"State = "*) firewall=1 ;;
+  esac
+  case $(fdesetup status 2>/dev/null) in *"is On"*) encrypted=1 ;; *"is Off"*) encrypted=0 ;; esac
+  ports=$(netstat -an -p tcp | awk '$NF == "LISTEN" {print $4}' | grep -vE '^(127\.|::1\.|100\.|fd7a:)' |
+    sed 's/.*\.//' | sort -u)
+  updates=$(defaults read /Library/Preferences/com.apple.SoftwareUpdate LastRecommendedUpdatesAvailable 2>/dev/null)
+}
+
+echo "CHART lab.security '' 'Security facts' 'value' security lab.security line 90000 $every '' lab-security"
+for d in firewall encrypted ssh ports blocked passwords updates; do echo "DIMENSION $d '' absolute"; done
+
+while :; do
+  firewall='' encrypted='' ports='' blocked='' passwords='' updates=''
+  case $(uname) in Darwin) mac ;; *) linux ;; esac
+  echo "BEGIN lab.security"
+  set_ firewall "$firewall"
+  set_ encrypted "$encrypted"
+  echo "$ports" | grep -qx 22 && set_ ssh 1 || set_ ssh 0
+  set_ ports "$(echo "$ports" | grep -c .)"
+  set_ blocked "$blocked"
+  set_ passwords "$passwords"
+  set_ updates "$updates"
+  echo "END"
+  sleep $every
+done

@@ -10,6 +10,11 @@ ExecStart=/usr/bin/python3 /opt/trading/dashboard/server.py
 User=dashsvc
 # read-only access to the system log, for the security section
 SupplementaryGroups=systemd-journal
+# private settings, not in git: which machines to read from Netdata Cloud
+EnvironmentFile=-/etc/infra-dashboard/env
+# the Netdata Cloud token (root-only file). systemd hands a copy to the service,
+# so dashsvc can read it but cannot read the original. The file must exist.
+LoadCredential=netdata-token:/etc/infra-dashboard/netdata-token
 ProtectSystem=strict
 StateDirectory=infra-dashboard
 Restart=on-failure

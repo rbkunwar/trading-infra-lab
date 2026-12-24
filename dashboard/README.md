@@ -1,16 +1,19 @@
 # Infra dashboard
 
-One page for both nodes, hosted on `prod-vm`, readable from any of my own devices.
+One page for all the lab machines, hosted on `prod-vm`, readable from any of my own devices.
 
 ```
 ops-pi   Netdata :19999 ──SSH reverse tunnel──► prod-vm 127.0.0.1:19998 ─┐
 prod-vm  Netdata 127.0.0.1:19999 ────────────────────────────────────────┤
+lab-vm   Netdata ──┐                                                     │
+laptop   Netdata ──┴─► Netdata Cloud ──HTTPS, read token────────────────┤
                                                                          ▼
 phone / laptop ──Tailscale (private HTTPS)──► prod-vm 127.0.0.1:8600  server.py
 ```
 
 - `server.py`: Python standard library only, read-only, listens on localhost only.
 - `index.html`: the page. No outside scripts.
+- `lab-security.plugin`: a small Netdata plugin that reports security facts from ops-pi, lab-vm and a Mac.
 - `infra-dashboard.service`: runs it on `prod-vm` as its own no-login user, max 100 MB RAM.
 - `pi-tunnel.service`: lends the Pi's Netdata to `prod-vm`.
 
@@ -18,18 +21,26 @@ phone / laptop ──Tailscale (private HTTPS)──► prod-vm 127.0.0.1:8600  
 
 **Why Tailscale:** no public port, no password page to attack. Only devices signed in to my own Tailscale account can open it.
 
+**Why Netdata Cloud for the extra machines:** each one only connects *out* to Netdata Cloud, so no port is opened on it and a laptop works from any Wi-Fi. The trade-offs: it depends on Netdata Cloud being up, the token never expires (keep it secret, delete and replace it if it leaks), and the token only sees how many Netdata alerts a machine has, not their names. ops-pi and prod-vm are still read directly, which is faster and keeps working without the internet.
+
+**A laptop is never "down":** when the Mac sleeps or travels, its card shows *Asleep or away* and no alert is raised.
+
 ## What it shows
 
-![Dashboard, with example addresses](screenshot.png)
+![The dashboard](screenshot.png)
+
+Everything important fits on one screen. Click a machine for the rest.
 
 | Section | What it answers |
 |---|---|
 | Alerts | What needs attention now? Each one flashes (critical red, warning yellow) and says how to fix it. |
-| Node cards | CPU, memory and disk gauges, uptime, network, clock, load, swap |
-| Connection | Is the tunnel between the machines working, how fast does the Pi reply, when did it stop? |
-| History | CPU, memory, network, disk wait, load, temperature for 1 hour to 7 days |
-| Security | Blocked SSH attempts, names tried, successful logins, firewall, public links, listening ports |
-| Memory and services | What fills the memory, and is each service running, on both machines? |
+| Machine cards | CPU, memory, disk, temperature, uptime or battery, network |
+| Chart | CPU, memory, network, temperature, disk wait or load, for 1 hour to 7 days |
+| Security | On every machine: firewall, blocked attacks, password logins, open ports, waiting security updates |
+| Bottom line | Tunnel, Tailscale, services, last outage |
+| Click a machine | Memory, services, kernel, swap, connection log; for prod-vm also who attacked and who logged in |
+
+"no sensor" is correct for cloud VMs: the real hardware belongs to Oracle.
 
 ### Alert limits
 
@@ -40,12 +51,12 @@ Set in `LIMITS` at the top of `server.py`. The gauges, charts and alerts all use
 | CPU busy (5 min average) | 80% | 95% |
 | Memory used | 85% | 95% |
 | Disk `/` full | 80% | 90% |
-| Swap used | 50% | 80% |
+| Swap used (not on a Mac, where macOS sizes swap itself) | 50% | 80% |
 | Network in + out (5 min average) | 50 Mbit/s | 90 Mbit/s |
 | Pi temperature | 70 °C | 80 °C |
 | Pi reply time | 1000 ms | 3000 ms |
 
-Also critical: a node that stops answering, a service that failed or keeps crashing, the firewall off, a page made public with Tailscale Funnel, and a login as root or with a password. Netdata's own alerts are added to the list.
+Also critical: a node that stops answering, a service that failed or keeps crashing, the firewall off, a page made public with Tailscale Funnel, and a login as root or with a password. A firewall that is off on another machine is a warning. Netdata's own alerts are added to the list.
 
 **Security data without root:** the dashboard user is only in the `systemd-journal` group, so it can read logs but change nothing.
 
@@ -81,6 +92,34 @@ tailscale serve status
 ```
 Never use `tailscale funnel`: that would make the page public.
 
+### Extra machines from Netdata Cloud
+
+1. Connect each machine to Netdata Cloud (Netdata Cloud > Add Nodes). On a Mac: `brew install netdata`, put the claim token in `$(brew --prefix)/etc/netdata/claim.conf`, then `brew services start netdata`.
+2. In Netdata Cloud: profile picture > User Settings > API Tokens > create one with scope `grafana-plugin` (the smallest one that can read data).
+3. On `prod-vm`, save it where only root can read it, and say which machines to show. Names are as Netdata Cloud shows them; labels are optional:
+```bash
+sudo install -d -m 755 /etc/infra-dashboard
+sudo install -m 600 /tmp/netdata-token /etc/infra-dashboard/netdata-token && rm /tmp/netdata-token
+printf '%s\n' 'DASH_CLOUD_NODES=lab=lab-vm,mac=My-MacBook' "DASH_LABELS=mac=My MacBook" | sudo tee /etc/infra-dashboard/env
+```
+The service needs the token file to start (`LoadCredential`). With no extra machines, create it empty: `sudo install -m 600 /dev/null /etc/infra-dashboard/netdata-token`.
+
+
+### Security facts from the other machines
+
+`lab-security.plugin` runs inside Netdata, as Netdata's own user. It only reads, and sends numbers, never addresses or user names. On `ops-pi` and `lab-vm`, in the folder with the file:
+```bash
+sudo install -m 755 lab-security.plugin /etc/netdata/custom-plugins.d/
+sudo usermod -aG systemd-journal netdata     # lets it count SSH logins in the log
+sudo systemctl restart netdata
+```
+On a Mac:
+```bash
+mkdir -p "$(brew --prefix)/etc/netdata/custom-plugins.d"
+install -m 755 lab-security.plugin "$(brew --prefix)/etc/netdata/custom-plugins.d/"
+brew services restart netdata
+```
+
 ## Update
 
 On `ops-pi`, copy the files over with the same `scp` as above. Then on `prod-vm`, repeat the two `install -m 644` lines and run:
@@ -99,5 +138,6 @@ sudo systemctl disable --now pi-tunnel                       # ops-pi
 ## Good to know
 - If the Pi freezes, the old tunnel can hold its port on `prod-vm` for a while, so the Pi may take several minutes to reappear after it restarts.
 - The history comes from Netdata on each node; the dashboard stores only the connection log and one day of Pi reply times.
+- Answers from Netdata Cloud are kept for 30 seconds, so an open page asks it about once every 30 seconds per chart.
 - The page refreshes every 15 seconds; the security section every minute.
 - Alerts show only while the page is open. It does not send notifications.

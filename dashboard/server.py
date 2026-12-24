@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Small read-only dashboard for ops-pi and prod-vm. Standard library only.
+"""Small read-only dashboard for the lab machines. Standard library only.
 
-Reads both Netdata agents over localhost (the Pi arrives through an SSH reverse
-tunnel), the SSH log of prod-vm, and Tailscale's status. Works out the alerts,
-and keeps a log of when a node stops answering.
+Reads ops-pi and prod-vm straight from their Netdata agents over localhost (the
+Pi arrives through an SSH reverse tunnel). Extra machines, such as lab-vm and a
+laptop, are read from Netdata Cloud with a read token, so nothing on them has to
+be opened to the network. Also reads the SSH log of prod-vm and Tailscale's
+status, works out the alerts, and keeps a log of when a node stops answering.
 """
 import json
 import os
@@ -16,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 HERE = Path(__file__).resolve().parent
 PORT = int(os.environ.get("DASH_PORT", "8600"))
@@ -30,6 +32,7 @@ PI_SERVICES = os.environ.get(
     "DASH_PI_SERVICES", "pi-tunnel tv-webhook netdata ssh cron chrony NetworkManager").split()
 
 # [warning, critical]. Change a limit here; the page and the alerts both follow.
+SECURITY_CHART = "lab.security"  # made by lab-security.plugin
 LIMITS = {
     "cpu": [80, 95],          # % busy, average of 5 minutes
     "mem": [85, 95],          # % used
@@ -53,7 +56,33 @@ NODES = {
            "temp": None},
 }
 
-pool = ThreadPoolExecutor(max_workers=6)
+# Machines read from Netdata Cloud: key=name in Netdata Cloud, comma separated,
+# e.g. "lab=lab-vm,mac=My-MacBook". DASH_LABELS can give them a nicer name on the
+# page, e.g. "mac=My MacBook". Both live in /etc/infra-dashboard/env, not in git.
+def pairs(text):
+    return dict(p.strip().split("=", 1) for p in text.split(",") if "=" in p)
+
+
+CLOUD_URL = "https://app.netdata.cloud"
+CLOUD_SECONDS = 30  # cache Cloud answers, to stay well inside its limits
+LABELS = pairs(os.environ.get("DASH_LABELS", ""))
+for key, cloud_name in pairs(os.environ.get("DASH_CLOUD_NODES", "")).items():
+    NODES[key] = {"name": LABELS.get(key, cloud_name), "cloud": cloud_name, "temp": None}
+
+
+def read_token():
+    """The Netdata Cloud token, handed over by systemd (LoadCredential), never in git."""
+    folder = os.environ.get("CREDENTIALS_DIRECTORY")
+    path = Path(folder) / "netdata-token" if folder else os.environ.get("NETDATA_TOKEN_FILE")
+    try:
+        return Path(path).read_text().strip() if path else None
+    except OSError:
+        return None
+
+
+TOKEN = read_token()
+
+pool = ThreadPoolExecutor(max_workers=8)
 lock = threading.Lock()
 cache = {}
 security = {}
@@ -84,16 +113,135 @@ def run(*cmd, timeout=20):
 # ---------- Netdata ----------
 
 def get(node, path, timeout=8):
+    if "cloud" in NODES[node]:
+        return cloud_get(node, path)
     with urlopen(NODES[node]["url"] + path, timeout=timeout) as r:
         return json.load(r)
 
 
 def series(node, chart, seconds, points=POINTS):
     """Return [(unix_time, {dimension: value or None})], oldest first."""
+    if "cloud" in NODES[node]:
+        return cloud_series(node, chart, seconds, points)
     d = get(node, f"/api/v1/data?chart={quote(chart)}&after=-{seconds}"
                   f"&points={points}&group=average&format=json")
     names = d["labels"][1:]
     return [(row[0], dict(zip(names, row[1:]))) for row in reversed(d["data"])]
+
+
+# ---------- Netdata Cloud (machines that are not reached directly) ----------
+
+MAC_TEMP = "mac cpu temperature"  # not a chart name: cloud_series() knows where it is
+cloud = {"space": None, "room": None, "nodes": {}, "at": 0}
+cloud_lock = threading.Lock()
+cloud_cache = {}
+
+
+def cloud_call(path, body=None):
+    if not TOKEN:
+        raise ConnectionError("no Netdata Cloud token")
+    req = Request(CLOUD_URL + path, data=None if body is None else json.dumps(body).encode(),
+                  headers={"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json",
+                           "User-Agent": "infra-dashboard/1.0"})  # the default one is refused
+    with urlopen(req, timeout=15) as r:
+        return json.load(r)
+
+
+def cloud_node(node):
+    """This machine's entry in Netdata Cloud: id, state, os, cpus, alert counts."""
+    with cloud_lock:  # one refresh for everybody, at most every CLOUD_SECONDS
+        if time.time() - cloud["at"] > CLOUD_SECONDS:
+            if not cloud["room"]:
+                cloud["space"] = cloud_call("/api/v2/spaces")[0]["id"]
+                rooms = cloud_call(f"/api/v2/spaces/{cloud['space']}/rooms")
+                cloud["room"] = next((r["id"] for r in rooms if r.get("name") == "All nodes"),
+                                     rooms[0]["id"])
+            rows = cloud_call(f"/api/v2/spaces/{cloud['space']}/rooms/{cloud['room']}/nodes")
+            cloud.update(nodes={n["name"]: n for n in rows}, at=time.time())
+        found = cloud["nodes"].get(NODES[node]["cloud"])
+    if not found:
+        raise ConnectionError("not in Netdata Cloud")
+    return found
+
+
+def laptop(node):
+    """A Mac sleeps and travels: it is shown as asleep, never as down."""
+    found = cloud["nodes"].get(NODES[node].get("cloud"))
+    return bool(found) and found.get("os") == "macos"
+
+
+def cloud_query(info, context, seconds, points, instance="*"):
+    body = {"format": "json2", "options": ["jsonwrap", "minify", "unaligned"],
+            "scope": {"contexts": [context], "nodes": [info["id"]]},
+            "selectors": {"contexts": ["*"], "nodes": ["*"], "instances": [instance],
+                          "dimensions": ["*"], "labels": ["*"]},
+            "aggregations": {"metrics": [{"group_by": ["dimension"], "aggregation": "sum"}],
+                             "time": {"time_group": "average", "time_resampling": 0}},
+            "window": {"after": -seconds, "before": 0, "points": points}}
+    r = cloud_call(f"/api/v3/spaces/{cloud['space']}/rooms/{cloud['room']}/data", body)["result"]
+    names = r["labels"][1:]
+    # each value is [value, anomaly rate, flags]
+    rows = [(row[0], {n: v[0] if isinstance(v, list) else v for n, v in zip(names, row[1:])})
+            for row in r["data"]]
+    return sorted(rows, key=lambda row: row[0])
+
+
+def plus(dims, *names):
+    vals = [dims.get(n) for n in names]
+    return None if any(v is None for v in vals) else sum(vals)
+
+
+def cloud_series(node, chart, seconds, points):
+    key = (node, chart, seconds, points)
+    hit = cloud_cache.get(key)
+    if hit and time.time() - hit[0] < CLOUD_SECONDS:
+        return hit[1]
+    info = cloud_node(node)
+    mac = info.get("os") == "macos"
+    if chart == "disk_space./":
+        rows = cloud_query(info, "disk.space", seconds, points, f"disk_space./@{info['machineGUID']}")
+    elif mac and chart in ("system.ram", "mem.available"):
+        # macOS has no "available"; like Activity Monitor, count inactive and
+        # purgeable memory as reusable cache
+        rows = []
+        for t, d in cloud_query(info, "system.ram", seconds, points):
+            avail = plus(d, "inactive", "purgeable", "speculative", "free")
+            used = plus(d, "active", "wired", "compressor", "throttled")
+            rows.append((t, {"avail": avail} if chart == "mem.available" else
+                         {"free": d.get("free"), "used": used,
+                          "cached": None if avail is None else avail - (d.get("free") or 0)}))
+    elif mac and chart == MAC_TEMP:
+        rows = [(t, {"input": d.get("avg")}) for t, d in cloud_query(
+            info, "system.hw.sensor.temperature.subsystem", seconds, points,
+            f"sensors.temperature_subsystem_cpu@{info['machineGUID']}")]
+    elif mac and chart == "system.net":
+        rows = cloud_query(info, "system.ipv4", seconds, points)
+    else:
+        rows = cloud_query(info, chart, seconds, points)
+    cloud_cache[key] = (time.time(), rows)
+    return rows
+
+
+def cloud_get(node, path):
+    """The few agent calls collect() makes, answered from the Cloud node list."""
+    info = cloud_node(node)
+    if path.startswith("/api/v1/info"):
+        kernel = info.get("kernelVersion")
+        if info.get("os") == "macos" and kernel:
+            kernel = "Darwin " + kernel
+        return {"cores_total": info.get("cpus"), "os_name": info.get("osName"),
+                "os_version": info.get("osVersion"), "kernel_version": kernel}
+    if path.startswith("/api/v1/alarms"):
+        # the read token sees how many alerts are raised, not which ones
+        counts = info.get("alarmCounters") or {}
+        alarms = {}
+        for level in ("critical", "warning"):
+            n = counts.get(level) or 0
+            if n:
+                alarms[level] = {"status": level.upper(), "name": "cloud_alerts",
+                                 "summary": f"{n} Netdata {level} alert{'s' if n > 1 else ''}"}
+        return {"alarms": alarms}
+    raise ValueError("not available from Netdata Cloud: " + path)
 
 
 def total(dims, skip=()):
@@ -128,8 +276,13 @@ def collect(node, seconds):
         "clock": ("system.clock_sync_state", 120, 1),
         "procs": ("system.active_processes", 60, 1),
     }
-    if NODES[node]["temp"]:
-        jobs["temp"] = (NODES[node]["temp"], seconds, POINTS)
+    temp = MAC_TEMP if laptop(node) else NODES[node]["temp"]
+    if temp:
+        jobs["temp"] = (temp, seconds, POINTS)
+    if laptop(node):
+        jobs["battery"] = ("powersupply.capacity", 300, 1)
+    if node != "vm":  # prod-vm's facts are read on the spot, see watch_security()
+        jobs["security"] = (SECURITY_CHART, 300, 1)
     futures = {k: pool.submit(series, node, *a) for k, a in jobs.items()}
     alarms = pool.submit(get, node, "/api/v1/alarms?active")
     info = pool.submit(get, node, "/api/v1/info")
@@ -191,7 +344,33 @@ def collect(node, seconds):
         "os": " ".join(filter(None, [about.get("os_name"), (about.get("os_version") or "").split(" (")[0]])),
         "kernel": about.get("kernel_version"),
         "netdata_alerts": active,
+        "battery": last(raw.get("battery", [])).get("capacity"),
+        "security": security_facts(raw["security"]) if "security" in raw else None,
     }
+
+
+def security_facts(rows):
+    """What lab-security.plugin reported. None = that machine could not tell."""
+    dims = rows[-1][1] if rows else {}
+    yes = lambda v: None if v is None else v >= 0.5
+    whole = lambda v: None if v is None else round(v)
+    return {"collector": any(v is not None for v in dims.values()),
+            "firewall": yes(dims.get("firewall")), "encrypted": yes(dims.get("encrypted")),
+            "ssh": yes(dims.get("ssh")), "ports": whole(dims.get("ports")),
+            "blocked": whole(dims.get("blocked")), "passwords": whole(dims.get("passwords")),
+            "updates": whole(dims.get("updates"))}
+
+
+def vm_security_facts():
+    """The same facts for prod-vm, from what this program reads itself."""
+    ports = security.get("ports")
+    known = security.get("log_ok")
+    return {"collector": True, "firewall": security.get("firewall"), "encrypted": None,
+            "ssh": None if ports is None else 22 in ports,
+            "ports": None if ports is None else len(ports),
+            "blocked": security.get("attempts") if known else None,
+            "passwords": security.get("passwords") if known else None,
+            "updates": security.get("updates")}
 
 
 def pi_service(name):
@@ -294,6 +473,7 @@ def count_ssh(now):
     names = Counter(n for _, n, _ in tried.values())
     sources = Counter(ip for _, _, ip in tried.values())
     return {
+        "passwords": sum(who[2] == "password" for _, who in accepted.values()),
         "attempts": len(tried), "sources": len(sources), "hours": hours, "until": now,
         "names": names.most_common(4), "names_other": len(tried) - sum(
             c for _, c in names.most_common(4)),
@@ -330,9 +510,15 @@ def read_firewall():
             and run("systemctl", "is-active", "ufw").strip() == "active"}
 
 
+def read_updates():
+    text = Path("/var/lib/update-notifier/updates-available").read_text()
+    m = re.search(r"^(\d+) of these updates.*security", text, re.M)
+    return {"updates": int(m[1]) if m else 0}
+
+
 def watch_security():
     while True:
-        for part in (read_ssh_log, read_tailscale, read_ports, read_firewall):
+        for part in (read_ssh_log, read_tailscale, read_ports, read_firewall, read_updates):
             try:
                 security.update(part())
             except Exception:  # show the parts that work; the page marks the rest unknown
@@ -359,16 +545,22 @@ def watch():
     while True:
         for node, r in reach.items():
             start, ms = time.time(), None
+            quiet = laptop(node)  # a laptop going to sleep is not an outage
             try:
-                get(node, "/api/v1/data?chart=system.uptime&after=-5&points=1&format=json")
+                if "cloud" in NODES[node]:
+                    if cloud_node(node).get("state") != "reachable":
+                        raise ConnectionError("offline in Netdata Cloud")
+                else:
+                    get(node, "/api/v1/data?chart=system.uptime&after=-5&points=1&format=json")
                 ms = round((time.time() - start) * 1000, 1)
-                if r["up"] is False:
+                if r["up"] is False and not quiet:
                     record(node, "up", time.time())
                 r.update(up=True, fails=0, seen=int(time.time()))
             except Exception:
                 r["fails"] += 1
                 if r["fails"] == FAILS_BEFORE_DOWN and r["up"] is not False:
-                    record(node, "down", r["seen"] or time.time())
+                    if not quiet:
+                        record(node, "down", r["seen"] or time.time())
                     r["up"] = False
             if node == "pi":
                 with lock:
@@ -414,6 +606,14 @@ FIX = {
     "system_post_update_reboot_status": "Restart it at a quiet time: sudo reboot",
     "30min_ram_swapped_out": "Normal after a restart; clears by itself in about 30 minutes. "
                              "If it keeps coming back: ps aux --sort=-rss | head",
+    "cloud_alerts": "Open app.netdata.cloud, go to Alerts and pick this machine to see which one.",
+}
+# The same advice for a Mac, where people use apps rather than commands
+FIX_MAC = {
+    "disk": "Apple menu > System Settings > General > Storage shows what is big.",
+    "mem": "Open Activity Monitor, Memory tab, and quit what you do not need.",
+    "cpu": "Open Activity Monitor, CPU tab, to see what is busy.",
+    "net": "Open Activity Monitor, Network tab, to see which app is sending.",
 }
 
 
@@ -424,33 +624,48 @@ def find_alerts(nodes, svc, sec, lnk):
         found.append({"level": level, "where": where, "title": title,
                       "detail": detail, "fix": fix})
 
-    def limit(key, value, where, title, fmt):
+    def limit(key, value, where, title, fmt, fixes=FIX):
         if value is None:
             return
         warn, crit = LIMITS[key]
         if value >= warn:
             add("critical" if value >= crit else "warning", where, title,
-                f"{fmt(value)} now. Warning at {fmt(warn)}, critical at {fmt(crit)}.", FIX[key])
+                f"{fmt(value)} now. Warning at {fmt(warn)}, critical at {fmt(crit)}.",
+                fixes.get(key, FIX[key]))
 
     def pct(v):
         return f"{v:.0f}%"
 
-    for n in nodes.values():
-        name = n["name"]
+    for key, n in nodes.items():
+        name, mac = n["name"], n["kind"] == "laptop"
+        fixes = FIX_MAC if mac else FIX
         if not n["online"]:
-            add("critical", name, "Not answering",
-                "The machine, its internet or the tunnel is down.",
-                "Check its power and internet. If it is on, run on it: "
-                + ("systemctl status pi-tunnel" if n is nodes["pi"] else "systemctl status netdata"))
+            if mac:
+                continue  # asleep or away: normal for a laptop
+            if n["via"] == "cloud":
+                add("critical", name, "Not answering",
+                    "Netdata Cloud has not heard from it. The machine, its internet or Netdata is down.",
+                    "Check that it is on. If it is, run on it: systemctl status netdata")
+            else:
+                add("critical", name, "Not answering",
+                    "The machine, its internet or the tunnel is down.",
+                    "Check its power and internet. If it is on, run on it: "
+                    + ("systemctl status pi-tunnel" if key == "pi" else "systemctl status netdata"))
             continue
-        limit("disk", n["disk_pct"], name, "Disk is filling up", pct)
-        limit("mem", n["mem_pct"], name, "Memory is high", pct)
-        limit("cpu", n["cpu_pct"], name, "CPU is busy", pct)
-        limit("swap", n["swap_pct"], name, "Swap is high", pct)
-        limit("temp", n["temp"], name, "Too hot", lambda v: f"{v:.0f} °C")
+        limit("disk", n["disk_pct"], name, "Disk is filling up", pct, fixes)
+        limit("mem", n["mem_pct"], name, "Memory is high", pct, fixes)
+        limit("cpu", n["cpu_pct"], name, "CPU is busy", pct, fixes)
+        if not mac:  # macOS grows its swap as it needs, so a percentage means little
+            limit("swap", n["swap_pct"], name, "Swap is high", pct)
+        if not mac:  # a Mac slows itself down when hot; these limits are for the Pi
+            limit("temp", n["temp"], name, "Too hot", lambda v: f"{v:.0f} °C")
+        if key != "vm" and n["security"]["firewall"] is False:
+            add("warning", name, "Firewall is off", "Other devices on its network can reach it.",
+                "System Settings > Network > Firewall: turn it on." if mac else
+                "Allow SSH first, or you lock yourself out: sudo ufw allow OpenSSH && sudo ufw enable")
         if n["net_in"] is not None and n["net_out"] is not None:
             limit("net", n["net_in"] + n["net_out"], name, "Network is very busy",
-                  lambda v: f"{v / 1000:.0f} Mbit/s")
+                  lambda v: f"{v / 1000:.0f} Mbit/s", fixes)
         if n["clock_synced"] is False:
             add("warning", name, "Clock is not synced", "Log and trade times may be wrong.",
                 "Check it with: timedatectl")
@@ -490,13 +705,19 @@ def find_alerts(nodes, svc, sec, lnk):
 def build(seconds):
     nodes = {}
     for key, cfg in NODES.items():
-        entry = {"name": cfg["name"], "seen": reach[key]["seen"]}
+        entry = {"name": cfg["name"], "seen": reach[key]["seen"],
+                 "via": "cloud" if "cloud" in cfg else "direct",
+                 "kind": "laptop" if laptop(key) else "server"}
         try:
             if reach[key]["fails"]:  # a frozen node must not slow the page down
                 raise ConnectionError
             entry.update(collect(key, seconds), online=True)
         except Exception:
             entry["online"] = False
+        if entry["kind"] == "laptop":
+            entry["swap_pct"] = None  # see find_alerts
+        if key == "vm" and entry["online"]:
+            entry["security"] = vm_security_facts()
         nodes[key] = entry
     with lock:
         recent = events[-8:][::-1]
