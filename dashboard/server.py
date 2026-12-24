@@ -489,7 +489,7 @@ def read_tailscale():
     public = sorted(a for a, on in (serve.get("AllowFunnel") or {}).items() if on)
     status = json.loads(run("tailscale", "status", "--json") or "{}")
     devices = [{"name": p.get("DNSName", "").split(".")[0] or p.get("HostName", "?"),
-                "online": bool(p.get("Online"))} for p in (status.get("Peer") or {}).values()]
+                "online": bool(p.get("Online")), "os": p.get("OS", "")} for p in (status.get("Peer") or {}).values()]
     return {"public_links": public, "devices": sorted(devices, key=lambda d: not d["online"]),
             "vpn": status.get("BackendState") == "Running"}
 
