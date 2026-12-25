@@ -229,8 +229,9 @@ function plot(title,u,lines,t0,t1,floor,step,limits){
  s.onpointerleave=s.onblur=hide;s.onfocus=()=>{if(s.matches(':focus-visible'))show(t1)};
  s.onkeydown=e=>{const k={ArrowLeft:-3,ArrowRight:3}[e.key];if(k){e.preventDefault();show(at+k*step)}};
  const rows=lines.map(l=>{const v=l.pts.map(p=>p[1]).filter(has);
-  return[l.name,num(v[v.length-1]),num(v.reduce((a,b)=>a+b,0)/v.length),num(Math.max(...v))]});
- card.append(el('details',{},el('summary',{},'Numbers'),table(['','Now','Average','Highest'],rows,[1,2,3])));
+  return v.length?[l.name,unit(v[v.length-1],u),unit(v.reduce((a,b)=>a+b,0)/v.length,u),unit(Math.max(...v),u)]:[l.name,'no data','–','–']});
+ const span_={3600:'hour',21600:'6 hours',86400:'24 hours',604800:'7 days'}[range]||span(range);
+ card.append(el('details',{},el('summary',{},'Numbers'),el('p',{class:'quiet'},`${title} for each machine. Now = latest value, Average and Highest = over the last ${span_}.`),table(['','Now',`Average (${span_})`,`Highest (${span_})`],rows,[1,2,3])));
  return card}
 
 function bars(hours,until){
@@ -316,9 +317,9 @@ function network(){
 
 function next(n){
  if(!n.online)return'–';if(n.kind==='laptop')return'When you choose';
- const r=n.restart||{};if(!has(r.needed))return'–';
- if(r.needed)return el('span',{class:'warn'},r.at?'! '+when(r.at):'! Needed: restart it yourself');
- return el('span',{},'Not needed',r.at?el('span',{class:'quiet'},` (checks at ${clock(r.at)})`):null)}
+ const r=n.restart||{}, at=r.at&&new Date(r.at*1000).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+ if(!at)return r.needed?el('span',{class:'warn'},'! Needed: restart it yourself'):'Not scheduled';
+ return el('span',{},at,r.needed?el('span',{class:'warn'},' · update waiting'):null)}
 function restarts(){
  $('restarts').replaceChildren(table(['','Last','Up for','Next'],IDS.map(i=>{const n=data.nodes[i];
   return[el('span',{},el('i',{class:'dot',style:`background:${color(i)};margin-right:8px`}),n.name),...(has(n.uptime)?[when(data.now-n.uptime),span(n.uptime)]:['–',n.kind==='laptop'?'asleep':'not answering']),next(n)]})))}
@@ -335,13 +336,27 @@ function detail(id){
    fact('Up for',span(n.uptime)),fact('Network in',speed(n.net_in)),fact('Network out',speed(n.net_out)),
    fact('Load',has(n.load)?n.load.toFixed(2):'–',n.cores?n.cores+' cores':''),
    fact('Disk free',n.disk_gib?Math.round(n.disk_gib.free)+' GiB':'–'),
-   n.kind==='laptop'?fact('Swap','Automatic','macOS sizes it'):fact('Swap used',has(n.swap_pct)?Math.round(n.swap_pct)+'%':'–','',level('swap',n.swap_pct)),
+   n.kind==='laptop'?fact('Swap used',n.swap_mib?`${(n.swap_mib.used/1024).toFixed(1)} of ${(n.swap_mib.total/1024).toFixed(1)} GB`:'–','macOS grows it as needed'):fact('Swap used',has(n.swap_pct)?Math.round(n.swap_pct)+'%':'–','',level('swap',n.swap_pct)),
    has(n.temp)?fact('Temperature',Math.round(n.temp)+' °C'):null,has(n.battery)?fact('Battery',Math.round(n.battery)+'%'):null,
    has(f.encrypted)?fact('Disk encryption',f.encrypted?'✓ On':'✕ Off','FileVault',f.encrypted?'good':'bad'):null,
    fact('Clock',has(n.clock_synced)?n.clock_synced?'Synced':'Not synced':'–','',n.clock_synced===false?'warn':''),
    has(n.processes)?fact('Processes',num(n.processes)):null,fact('Kernel',n.kernel||'–'),
    fact('Read through',n.via==='cloud'?'Netdata Cloud':'direct'))));
-  if(m)body.append(part('Memory',pie([['In use',m.used,color(id)],['Cache, reusable',m.cache,'var(--s5)'],['Free',m.free,GREY]],Math.round(n.mem_pct)+'%','in use',size)))}
+  if(m)body.append(part('Memory',pie([['In use',m.used,color(id)],['Cache, reusable',m.cache,'var(--s5)'],['Free',m.free,GREY]],Math.round(n.mem_pct)+'%','in use',size)));
+  const yes=(v,good,bad,cls)=>has(v)?mark(v,good,bad,cls):'–';
+  body.append(part('Security',table(['Check','Status'],[
+   ['Firewall',yes(f.firewall,'On','Off')],
+   ...(has(f.encrypted)?[['Disk encryption',yes(f.encrypted,'On','Off')]]:[]),
+   ['Remote login (SSH)',has(f.ssh)?(f.ssh?'On':'Off'):'–'],
+   ['Open ports',has(f.ports)?String(f.ports):'–'],
+   ['Attacks blocked, 24 h',has(f.blocked)?f.blocked.toLocaleString():f.ssh===false?'Nothing to attack: SSH is off':'–'],
+   ['Password logins, 24 h',has(f.passwords)?el('span',{class:f.passwords?'warn':'good'},(f.passwords?'! ':'✓ ')+f.passwords):f.ssh===false?'SSH is off':'–'],
+   ['Security updates waiting',has(f.updates)?el('span',{class:f.updates?'warn':'good'},(f.updates?'! ':'✓ ')+f.updates):'–']])));
+  const al=n.netdata_alerts||[];
+  if(al.length)body.append(part('Netdata alerts',table(['Level','Alert'],al.map(a=>[el('span',{class:a.level==='CRITICAL'?'bad':'warn'},a.level==='CRITICAL'?'✕ Critical':'! Warning'),a.text||a.name]))));
+  for(const[k,title,u,floor]of METRICS){const pts=(n.charts||{})[k]||[];if(!pts.some(p=>has(p[1])))continue;
+   const c=plot(title+', last '+({3600:'hour',21600:'6 hours',86400:'24 hours',604800:'7 days'}[data.range]||span(data.range)),u,[{name:n.name,color:color(id),pts}],data.now-data.range,data.now,floor,data.range/180,data.limits[k]);
+   body.append(c);draw.push(c)}}
  else body.append(el('div',{class:'card wide'},n.kind==='laptop'?'Asleep or away. It comes back when it wakes up.':'This machine is not answering.'));
  const word={ok:['good','✓ Running'],loop:['bad','✕ Crash loop'],failed:['bad','✕ Failed'],off:['warn','! Not running'],unknown:['','– Unknown']};
  const list=data.services.filter(s=>s.node===id), counts=list.some(s=>has(s.restarts));

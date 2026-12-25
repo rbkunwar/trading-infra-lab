@@ -1,0 +1,14 @@
+# ops-pi 01:00, prod-vm 02:00, lab-vm 03:00. Installed as /etc/systemd/system/weekly-restart.timer
+# Restart every Sunday at 02:00 Sydney time (summer and winter time handled).
+# The three machines restart an hour apart, so they are never down together.
+[Unit]
+Description=Weekly restart, Sunday 02:00 Sydney time
+
+[Timer]
+OnCalendar=Sun *-*-* 02:00:00 Australia/Sydney
+# Off: if the machine was off at that time, do not restart it as soon as it starts.
+Persistent=false
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

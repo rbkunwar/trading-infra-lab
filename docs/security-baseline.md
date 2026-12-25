@@ -24,8 +24,9 @@ $ grep -oE 'Invalid user [^ ]+' /var/log/auth.log | awk '{print $3}' | sort | un
 **Reading:** automated bots constantly scan public servers and guess common usernames. They all fail on prod-vm because password logins are disabled, so a guessed password is useless without a private key.
 
 ## Planned hardening (from roadmap pillar 1)
-- [ ] prod-vm: `PermitRootLogin no`
-- [ ] prod-vm: fail2ban to ban IPs after repeated failures
+- [x] prod-vm: `PermitRootLogin no` (2026-12-25, both VMs: [round 1](security-hardening-2026-12-25.md))
+- [x] ~~prod-vm: fail2ban~~ not needed: SSH is no longer reachable from the internet (Tailscale only, 2026-12-25)
 - [ ] ops-pi: switch my Mac to key login, then `PasswordAuthentication no`
-- [ ] Review ufw rules on prod-vm; enable a firewall on ops-pi
-- [ ] Review human accounts on prod-vm (4 exist: `opc`, `ubuntu`, `rabin`, `adminrabin`) and remove personal data from account comment (GECOS) fields
+- [x] Review ufw rules on prod-vm; enable a firewall on ops-pi (ufw on all three; SSH allowed on `tailscale0` only on the VMs)
+- [x] Review human accounts on prod-vm: `rabin` and `adminrabin` locked, `opc` left (forced command)
+- [ ] remove personal data from account comment (GECOS) fields

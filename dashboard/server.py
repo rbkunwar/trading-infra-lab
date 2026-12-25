@@ -13,12 +13,14 @@ import re
 import subprocess
 import threading
 import time
+from datetime import datetime, timedelta
 from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 PORT = int(os.environ.get("DASH_PORT", "8600"))
@@ -63,9 +65,10 @@ def pairs(text):
     return dict(p.strip().split("=", 1) for p in text.split(",") if "=" in p)
 
 
-# When a machine restarts by itself IF an update needs it (UTC). Must match
-# Unattended-Upgrade::Automatic-Reboot-Time on that machine. Not listed = never by itself.
-AUTO_RESTART = {"vm": "18:00", "lab": "18:30"}
+# Weekly restart, every Sunday, Sydney time. Must match OnCalendar= in
+# /etc/systemd/system/weekly-restart.timer on each machine (copy in config/).
+WEEKLY_RESTART = {"pi": "01:00", "vm": "02:00", "lab": "03:00"}
+RESTART_ZONE = ZoneInfo("Australia/Sydney")
 CLOUD_URL = "https://app.netdata.cloud"
 CLOUD_SECONDS = 30  # cache Cloud answers, to stay well inside its limits
 LABELS = pairs(os.environ.get("DASH_LABELS", ""))
@@ -336,6 +339,7 @@ def collect(node, seconds):
         "mem_pct": 100 * (1 - avail / ram_total) if memory else None,
         "disk_pct": 100 * disk["used"] / space if space else None,
         "swap_pct": 100 * swap["used"] / total(swap) if swap and total(swap) else None,
+        "swap_mib": {"used": swap["used"], "total": total(swap)} if swap and total(swap) else None,
         "net_in": abs(net5["received"]) if "received" in net5 else None,
         "net_out": abs(net5["sent"]) if "sent" in net5 else None,
         "memory_mib": memory,
@@ -356,14 +360,16 @@ def collect(node, seconds):
 
 
 def next_restart(node, required):
-    """Is a restart needed, and when will the machine do it by itself?"""
+    """Is an update waiting for a restart, and when is the next weekly one?"""
     at = None
-    if node in AUTO_RESTART:
-        hour, minute = map(int, AUTO_RESTART[node].split(":"))
-        now = int(time.time())
-        at = now - now % 86400 + hour * 3600 + minute * 60
-        if at <= now:
-            at += 86400
+    if node in WEEKLY_RESTART:
+        hour, minute = map(int, WEEKLY_RESTART[node].split(":"))
+        now = datetime.now(RESTART_ZONE)
+        day = now.date() + timedelta(days=(6 - now.weekday()) % 7)  # 6 = Sunday
+        when = datetime(day.year, day.month, day.day, hour, minute, tzinfo=RESTART_ZONE)
+        if when <= now:
+            when += timedelta(days=7)
+        at = int(when.timestamp())
     return {"needed": None if required is None else required >= 0.5, "at": at}
 
 

@@ -38,7 +38,7 @@ Everything important fits on one screen. Click a machine for the rest.
 | Chart | CPU, memory, network, temperature, disk wait or load, for 1 hour to 7 days |
 | Security | On every machine: firewall, blocked attacks, password logins, open ports, waiting security updates |
 | Who sends data to whom | How each machine's numbers reach prod-vm, and how my phone reads them. A moving green line means data is flowing, red means broken, grey means asleep |
-| Restarts | When each machine last restarted, how long it has been up, and when it restarts next. The VMs restart by themselves only if an update needs it; keep `AUTO_RESTART` in `server.py` the same as their settings |
+| Restarts | When each machine last restarted, how long it has been up, and when it restarts next. Every machine restarts once a week (see below); "update waiting" means an installed update needs that restart |
 | Click a machine | Memory, services, kernel, swap, connection log; for prod-vm also who attacked and who logged in |
 
 "no sensor" is correct for cloud VMs: the real hardware belongs to Oracle.
@@ -119,6 +119,13 @@ On a Mac:
 mkdir -p "$(brew --prefix)/etc/netdata/custom-plugins.d"
 install -m 755 lab-security.plugin "$(brew --prefix)/etc/netdata/custom-plugins.d/"
 brew services restart netdata
+```
+
+## Weekly restarts
+
+Every Sunday, Sydney time, an hour apart so they are never down together: **ops-pi 1:00, prod-vm 2:00, lab-vm 3:00**. A `systemd` timer does it: [config/weekly-restart.timer](../config/weekly-restart.timer) and [.service](../config/weekly-restart.service). Updates still install every day, but the VMs no longer restart on other days to finish them (`Unattended-Upgrade::Automatic-Reboot "false"`). If you change a time, change `WEEKLY_RESTART` in `server.py` too.
+```bash
+systemctl list-timers weekly-restart.timer      # when is the next one?
 ```
 
 ## Update

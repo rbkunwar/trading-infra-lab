@@ -1,0 +1,7 @@
+# Installed as /etc/systemd/system/weekly-restart.service
+[Unit]
+Description=Weekly restart in the maintenance window
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl reboot
